@@ -94,6 +94,9 @@ private val Gap = 9.45.dp
 private val BarGap = 13.65.dp
 private val BarThickness = 21.dp
 
+/** How thick the line around the buttons and the cover is. */
+private val BorderWidth = 1.dp
+
 /** How much of the screen a slow swipe must cover to switch. A quick flick needs less. */
 private const val SWIPE_SHARE = 0.25f
 
@@ -271,7 +274,8 @@ private fun Playback(state: PlayerState, player: PlayerViewModel) {
     val seek = rememberSeekState(state, player)
     // "tnum" makes all digits equally wide, so the time does not wobble as it counts up.
     val style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
-    Box(contentAlignment = Alignment.Center) {
+    // As far in as the play button's border, so the bar's ends meet the inside of that border.
+    Box(Modifier.padding(horizontal = BorderWidth), contentAlignment = Alignment.Center) {
         SeekBar(
             state,
             player,
@@ -421,7 +425,7 @@ private fun RowScope.DrivingSkip(seconds: Int, isLong: Boolean, player: PlayerVi
 
 /** The thin line around each button and the cover. */
 @Composable
-private fun drivingBorder() = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+private fun drivingBorder() = BorderStroke(BorderWidth, MaterialTheme.colorScheme.outlineVariant)
 
 /**
  * Fills its share of the row, so the whole area can be pressed. It turns blue while pressed.
