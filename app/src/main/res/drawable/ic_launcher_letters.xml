@@ -1,0 +1,14 @@
+<!-- Front layer of the app icon: a large R, with a small A above a small D beside its lower part. The
+     letters were drawn for this app, in the blocky style of markings on a spaceship. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The R -->
+    <path android:fillColor="#263149" android:pathData="M27.48,33.50L58.64,33.50L65.20,40.06L65.20,52.77L60.28,58.10L65.20,63.84L65.20,74.50L55.36,74.50L55.36,67.12L47.98,59.33L36.50,59.33L36.50,74.50L27.48,74.50ZM36.50,42.52L36.50,50.31L53.72,50.31L55.36,48.67L55.36,44.16L53.72,42.52Z" />
+    <!-- The A -->
+    <path android:fillColor="#263149" android:pathData="M68.61,57.69L68.61,48.03L71.66,44.98L78.26,44.98L81.31,48.03L81.31,57.69L78.52,57.69L78.52,54.77L71.40,54.77L71.40,57.69ZM71.40,49.17L71.40,52.22L78.52,52.22L78.52,49.17L76.99,47.65L72.93,47.65Z" />
+    <!-- The D -->
+    <path android:fillColor="#263149" android:pathData="M68.61,61.79L78.26,61.79L81.31,64.84L81.31,71.45L78.26,74.50L68.61,74.50ZM71.40,64.46L71.40,71.83L76.99,71.83L78.52,70.31L78.52,65.98L76.99,64.46Z" />
+</vector>
