@@ -36,6 +36,8 @@
     <string name="settings">Settings</string>
     <string name="about">About</string>
     <string name="about_quote">“We are all people of the earth”</string>
+    <string name="about_changes">Change log</string>
+    <string name="close">Close</string>
     <string name="about_version">Version</string>
     <string name="about_build">Build number</string>
     <string name="about_type">Build type</string>

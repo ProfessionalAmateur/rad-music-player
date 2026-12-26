@@ -17,6 +17,7 @@ Source files are in `app/src/main/java/com/radmusicplayer/`. A good reading orde
 | `ListRows.kt` | Draws the folder and song lines used in every list, and their menus. |
 | `SettingsScreen.kt` | Draws the Settings screen. |
 | `AboutScreen.kt` | Draws the About screen, which opens from the bottom of Settings. |
+| `ChangeLog.kt` | Lists what changed in each version. Add an entry here and in the README when raising the version. |
 | `CommonParts.kt` | Small pieces several screens share, such as the back arrow. |
 | `FolderNames.kt` | Lets folders have their own display names. |
 | `NameDialog.kt` | Draws the window for typing a name, for folders and playlists. |

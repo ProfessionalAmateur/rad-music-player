@@ -124,7 +124,7 @@ Set this up once, while parked. Menu names vary slightly between phones.
 | **Play automatically** | Continues your last song when the app opens, Android Auto connects or Bluetooth connects. Bluetooth is off at first. |
 | **Back button** | Sets whether back closes open folders one at a time |
 | **Music folders** | Sets which folders the app uses |
-| **About** | Shows the installed version and the license. It is at the very bottom. |
+| **About** | Shows the installed version, the license and the change log. It is at the very bottom. |
 
 ## Troubleshooting
 
@@ -154,3 +154,18 @@ the code and release builds, and [PLAN.md](PLAN.md) for how each feature should 
 Copyright (C) 2026 ProfessionalAmateur. Licensed under the
 [GNU General Public License, version 3](LICENSE): free to use, change and share. If you share the app,
 make its source code available under the same license. There is no warranty.
+
+## Change log
+
+| Version | What changed |
+| --- | --- |
+| 0.7 | Added this change log. |
+| 0.6.2 | The previous button restarts the first song. A second back press closes the app. |
+| 0.6.1 | Lined up the driving screen's playback bar with the play button. |
+| 0.6 | Added the About screen. |
+| 0.5.1 | Thicker playback bar and larger buttons on the driving screen. |
+| 0.5 | Added the driving screen, a smoother scroll bar and a mark on partly ticked folders. Fixed bugs, and released under the GPLv3 license. |
+| 0.4 | New RAD logo. |
+| 0.3 | The back button asks before closing the app. |
+| 0.2 | Easier first setup: Choose folders opens right at the folder list. |
+| 0.1 | First version: folder playback, playlists, search, sleep timer, undo and Android Auto. |
