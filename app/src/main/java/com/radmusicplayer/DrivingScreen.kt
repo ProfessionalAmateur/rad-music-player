@@ -374,7 +374,6 @@ private fun DrivingButtons(
                 DrivingButton(
                     icon = R.drawable.ic_previous,
                     name = stringResource(R.string.previous_song),
-                    isEnabled = state.hasPrevious,
                     onClick = player::previous,
                 )
                 DrivingButton(

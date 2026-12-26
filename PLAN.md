@@ -23,11 +23,12 @@ A private, offline music player. Supports Android 14 and newer.
 - The phone's back button closes one folder at a time, starting with the one the current song is
   in, until all are closed.
   This can be turned off in Settings.
-- At the top level, back asks before closing the app. Closing stops the music and saves the place.
+- At the top level, back asks before closing the app, and back once more closes it. Closing stops
+  the music and saves the place.
 - Search the chosen folders by title, artist, album or folder, with matching titles first.
 
 ### Playback
-- Play, pause, next song, previous song.
+- Play, pause, next song, previous song. On the first song, previous starts it from the beginning.
 - Skip forward and back by a long and a short amount (default 1 minute and 10 seconds). Amounts are set in Settings.
   One button each way: one tap for the short skip, two quick taps for the long one.
 - Seek bar.

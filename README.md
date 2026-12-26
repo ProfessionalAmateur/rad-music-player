@@ -77,6 +77,7 @@ Tap a folder, then a song. The rest of the folder plays after it.
 | Rename a folder in the app | Long press it and choose **Change display name…** |
 | Reorder main folders | Long press one, then drag |
 | Close folders one at a time | Use the phone's back button |
+| Close the app | With all folders closed, press back twice |
 
 ### Playlists
 

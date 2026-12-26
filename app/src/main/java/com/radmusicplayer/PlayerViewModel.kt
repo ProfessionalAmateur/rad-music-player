@@ -36,7 +36,6 @@ data class PlayerState(
     /** Also true while a phone call holds the music up. See isMeantToPlay. */
     val isPlaying: Boolean,
     val durationMs: Long,
-    val hasPrevious: Boolean,
     val hasNext: Boolean,
     /** The folder this list came from. */
     val folder: String?,
@@ -46,6 +45,9 @@ data class PlayerState(
 
 /** How long the undo button stays after changing songs. */
 private const val UNDO_SECONDS = 10
+
+/** Going back to the start sooner than this into a song is not worth an undo step. */
+private const val MIN_UNDO_RESTART_MS = 1_000
 
 /** The most song changes that can be undone, so the list cannot grow without limit. */
 private const val MAX_UNDO_STEPS = 50
@@ -154,7 +156,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 album = it.mediaMetadata.albumTitle?.toString(),
                 isPlaying = player.isMeantToPlay(),
                 durationMs = player.knownDuration(),
-                hasPrevious = player.hasPreviousMediaItem(),
                 hasNext = player.hasNextMediaItem(),
                 folder = it.folder,
                 repeatMode = player.repeatMode,
@@ -337,9 +338,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         player.seekToNextMediaItem()
     }
 
+    /** Goes to the previous song. If this is the first one, starts it from the beginning. */
     fun previous() {
         val player = player ?: return
-        if (!player.hasPreviousMediaItem()) return
+        if (!player.hasPreviousMediaItem()) {
+            if (player.currentPosition >= MIN_UNDO_RESTART_MS) prepareUndo()
+            seekTo(0)
+            return
+        }
         prepareUndo()
         player.seekToPreviousMediaItem()
     }

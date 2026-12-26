@@ -57,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.flow.first
 
 /** The current song's folder path, and the buttons at the top right. Also on the driving screen. */
@@ -315,12 +316,21 @@ fun LibraryScreen(
     }
 }
 
-/** Asks before the back button closes the app, and warns if that would stop the music. */
+/**
+ * Asks before the back button closes the app, and warns if that would stop the music. Pressing back
+ * once more closes it, and tapping outside the popup cancels.
+ */
 @Composable
 private fun CloseAppDialog(isMusicPlaying: Boolean, onCancel: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.close_app_question)) },
+        // Otherwise the popup would treat the back button as "cancel".
+        properties = DialogProperties(dismissOnBackPress = false),
+        title = {
+            // Must be inside the popup, because that is what receives the back button now.
+            BackHandler(onBack = onClose)
+            Text(stringResource(R.string.close_app_question))
+        },
         text = if (isMusicPlaying) {
             { Text(stringResource(R.string.close_app_stops_music)) }
         } else null,

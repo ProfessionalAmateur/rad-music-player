@@ -420,7 +420,7 @@ private fun PlayerButtons(state: PlayerState, player: PlayerViewModel, skipTimes
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SongButton(R.drawable.ic_previous, R.string.previous_song, state.hasPrevious, player::previous)
+        SongButton(R.drawable.ic_previous, R.string.previous_song, isEnabled = true, player::previous)
         SkipButton(isBack = true, state.songId, skipTimes, player::skipBy, Modifier.weight(1f))
         // The one button with a background, because it is used the most.
         FilledIconButton(
