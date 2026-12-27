@@ -71,10 +71,6 @@ private class UndoPoint(
     val wasPlaying: Boolean,
 )
 
-/** Where a skip lands, never before the start or past the end of the song. */
-fun skipTarget(positionMs: Long, changeMs: Long, durationMs: Long): Long =
-    (positionMs + changeMs).coerceIn(0, durationMs.coerceAtLeast(0))
-
 /**
  * Whether music is playing, or will carry on by itself, for example after a phone call. The
  * button must offer "pause" then, or there would be no way to stop it from starting again.
@@ -264,18 +260,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Moves within the song. Use a negative number to go back. */
     fun skipBy(changeMs: Long) {
-        val player = player ?: return
-        val duration = player.knownDuration()
-        if (duration > 0) seekTo(skipTarget(player.currentPosition, changeMs, duration))
+        player?.skipBy(changeMs)
     }
 
-    /**
-     * Moves to a position in the current song. This names the song as well, because until a song's
-     * file has been opened, the player ignores requests that give only a position.
-     */
+    /** Moves to a position in the current song. */
     fun seekTo(positionMs: Long) {
-        val player = player ?: return
-        player.seekTo(player.currentMediaItemIndex, positionMs)
+        player?.seekInSong(positionMs)
     }
 
     /**

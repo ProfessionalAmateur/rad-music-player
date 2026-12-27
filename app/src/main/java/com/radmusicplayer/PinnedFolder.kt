@@ -55,7 +55,7 @@ fun folderToClose(rows: List<TreeRow>, first: Int, pinned: Int?, playingFolder: 
     if (playingFolder != null) {
         // Inner folders are listed below outer ones, so the last match is the innermost.
         val around = rows.indices.lastOrNull {
-            isOpen(it) && "$playingFolder/".startsWith((rows[it] as TreeRow.Folder).node.path + "/")
+            isOpen(it) && isAtOrInside(playingFolder, (rows[it] as TreeRow.Folder).node.path)
         }
         if (around != null) return around
     }

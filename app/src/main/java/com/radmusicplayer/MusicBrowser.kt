@@ -152,10 +152,7 @@ class MusicBrowser(
             LONG_SKIP_FORWARD.customAction -> seconds * 1_000L
             else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
         }
-        val length = player.knownDuration()
-        if (length > 0) {
-            player.seekTo(skipTarget(player.currentPosition, changeMs, length))
-        }
+        player.skipBy(changeMs)
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
 
@@ -205,22 +202,9 @@ class MusicBrowser(
     ): ListenableFuture<LibraryResult<MediaItem>> = answer {
         val tree = loadedTree(session)
         val choices = loadChoices()
-        val item = when {
-            mediaId == CAR_ROOT -> rootItem()
-            mediaId == CAR_FOLDERS -> describe(CarEntry.FoldersTab, choices)
-            mediaId == CAR_PLAYLISTS -> describe(CarEntry.PlaylistsTab, choices)
-            mediaId.startsWith(PLAYLIST_KEY) -> carEntries(CAR_PLAYLISTS, tree, choices)
-                ?.find { it is CarEntry.PlaylistTile && it.playlist.key == mediaId }
-                ?.let { describe(it, choices) }
-            mediaId == CAR_NOW_PLAYING -> describe(CarEntry.NowPlaying, choices)
-            isCarPartId(mediaId) -> carPart(mediaId, tree, choices)?.let { describe(it, choices) }
-            isCarSongId(mediaId) -> carQueue(mediaId, tree, choices)
-                ?.let { queue ->
-                    val source = mediaId.substringAfter(':').substringAfter(':')
-                    describe(CarEntry.Track(queue.songs[queue.index], source), choices)
-                }
-            else -> findCarFolder(mediaId, tree, choices)?.let { describe(CarEntry.Folder(it), choices) }
-        }
+        val entry = withContext(Dispatchers.Default) { carEntry(mediaId, tree, choices) }
+        val item =
+            if (mediaId == CAR_ROOT) rootItem() else entry?.let { describe(it, choices) }
         if (item == null) LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         else LibraryResult.ofItem(item, null)
     }
@@ -448,10 +432,14 @@ class MusicBrowser(
         return answer {
             val tree = loadedTree(mediaSession as MediaLibrarySession)
             val choices = loadChoices()
-            val picked =
+            // Only the searching runs in the background. The player needs the main thread.
+            val picked = withContext(Dispatchers.Default) {
                 if (spoken == null) carQueue(request.mediaId, tree, choices)
                 else spokenPlaylist(spoken, tree, choices)
-            val matches = if (spoken != null) songsMatching(spoken, tree, choices) else emptyList()
+            }
+            val matches =
+                if (spoken == null || picked != null) emptyList()
+                else withContext(Dispatchers.Default) { songsMatching(spoken, tree, choices) }
             when {
                 picked != null -> {
                     val start = player.startOf(picked.songs[picked.index], picked.folder, memory.places)

@@ -30,7 +30,6 @@ class PlaylistStore @VisibleForTesting constructor(
     private val file: File,
     private val onSaveFailed: () -> Unit,
 ) {
-    // AtomicFile keeps the old copy until the new one is complete, so a crash cannot damage it.
     private val safeFile = AtomicFile(file)
 
     // One save at a time, so the newest always wins.
@@ -46,7 +45,9 @@ class PlaylistStore @VisibleForTesting constructor(
     /** Applies a change and saves the result. */
     fun update(change: (List<Playlist>) -> List<Playlist>) {
         _playlists.update(change)
-        saving.launch { if (!save(_playlists.value)) onSaveFailed() }
+        saving.launch {
+            if (!safeFile.writeText(playlistsToText(_playlists.value))) onSaveFailed()
+        }
     }
 
     private fun load(): List<Playlist> {
@@ -72,23 +73,6 @@ class PlaylistStore @VisibleForTesting constructor(
         file.renameTo(File(file.path + ".damaged"))
         isUnreadable = true
         return emptyList()
-    }
-
-    /** Returns whether it worked. If not, the file still holds the previous version. */
-    private fun save(playlists: List<Playlist>): Boolean {
-        val stream = try {
-            safeFile.startWrite()
-        } catch (_: IOException) {
-            return false // For example, storage is full.
-        }
-        return try {
-            stream.write(playlistsToText(playlists).toByteArray())
-            safeFile.finishWrite(stream)
-            true
-        } catch (_: IOException) {
-            safeFile.failWrite(stream)
-            false
-        }
     }
 
     companion object {

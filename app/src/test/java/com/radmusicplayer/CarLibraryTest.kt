@@ -141,6 +141,27 @@ class CarLibraryTest {
     }
 
     @Test
+    fun `describes the same item that was listed`() {
+        val playlist = Playlist(7, "Gym", listOf(amber.toPlaylistSong()))
+        val all = choices.copy(playlists = listOf(playlist))
+        val lists = listOf(CAR_ROOT, CAR_PLAYLISTS, playlist.key, carFolderId("p/Music/311/Blue"))
+        for (list in lists) for (entry in carEntries(list, tree, all).orEmpty()) {
+            val id = when (entry) {
+                CarEntry.FoldersTab -> CAR_FOLDERS
+                CarEntry.PlaylistsTab -> CAR_PLAYLISTS
+                CarEntry.NowPlaying -> CAR_NOW_PLAYING
+                is CarEntry.PlaylistTile -> entry.playlist.key
+                is CarEntry.Folder -> carFolderId(entry.node.path)
+                is CarEntry.Track -> carSongId(entry.song, entry.folder)
+                is CarEntry.Part -> entry.id
+            }
+            assertEquals(entry, carEntry(id, tree, all))
+        }
+        assertNull(carEntry(carFolderId("p/Private"), tree, all))
+        assertNull(carEntry("nonsense", tree, all))
+    }
+
+    @Test
     fun `finds spoken requests by the user's own folder name`() {
         val named = choices.copy(names = mapOf("p/Music/311" to "Road Trip"))
         assertEquals(listOf(amber, down), songsMatching("road trip", tree, named))
@@ -180,7 +201,7 @@ class CarLibraryTest {
         // A song picked from the last part still plays as one of all 621.
         val queue = carQueue(carSongId(tracks[500].song, tracks[500].folder), tree, flat)!!
         assertEquals(621 to 500, queue.songs.size to queue.index)
-        assertEquals(parts[1], carPart(parts[1].id, tree, flat))
+        assertEquals(parts[1], carEntry(parts[1].id, tree, flat))
         assertEquals(emptyList<CarEntry>(), carEntries("part:9:$id", tree, flat))
         assertNull(carEntries("part:0:folder:p/Private", tree, flat))
 

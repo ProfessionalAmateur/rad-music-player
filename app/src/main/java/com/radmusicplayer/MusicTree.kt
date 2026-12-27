@@ -128,30 +128,36 @@ fun buildFolderTree(songs: List<Song>): List<FolderNode> {
     return roots.sorted().map(::node)
 }
 
+/** Whether [path] is somewhere inside [folder]. The "/" keeps "Rock" and "Rock Live" apart. */
+fun isInside(path: String, folder: String): Boolean = path.startsWith("$folder/")
+
+/** The same, but also true for the folder itself. */
+fun isAtOrInside(path: String, folder: String): Boolean = path == folder || isInside(path, folder)
+
 /** Finds a folder anywhere in these trees, or null if it is not there. */
 fun List<FolderNode>.findFolder(path: String): FolderNode? {
     for (node in this) {
         if (node.path == path) return node
-        if (path.startsWith(node.path + "/")) return node.folders.findFolder(path)
+        if (isInside(path, node.path)) return node.folders.findFolder(path)
     }
     return null
 }
 
 /** True when a folder above this one is selected, which includes this one automatically. */
 fun isInsideSelected(path: String, selected: Set<String>): Boolean =
-    selected.any { path.startsWith("$it/") }
+    selected.any { isInside(path, it) }
 
 /**
  * Whether a folder somewhere inside this one is selected. Ignores selected folders that no longer
  * exist, as there would be nothing to find when looking for them.
  */
 fun FolderNode.containsSelected(selected: Set<String>): Boolean =
-    selected.any { it.startsWith("$path/") && folders.findFolder(it) != null }
+    selected.any { isInside(it, path) && folders.findFolder(it) != null }
 
 /** Selecting a folder replaces any separately selected folders inside it. */
 fun toggleFolder(path: String, selected: Set<String>): Set<String> =
     if (path in selected) selected - path
-    else selected.filterNot { it.startsWith("$path/") }.toSet() + path
+    else selected.filterNot { isInside(it, path) }.toSet() + path
 
 /** Maps each song's ID to the folder it is in, for finding the current song quickly. */
 fun List<FolderNode>.songFolders(): Map<Long, String> = buildMap {
@@ -171,7 +177,7 @@ fun foldersToOpen(
     selected: Set<String>,
     flattened: Set<String>,
 ): List<String> {
-    val top = selected.find { songFolder == it || songFolder.startsWith("$it/") }
+    val top = selected.find { isAtOrInside(songFolder, it) }
         ?: return emptyList()
     // A straight list has no subfolders to open.
     if (top in flattened) return listOf(top)
@@ -197,7 +203,7 @@ fun foldersInPath(songFolder: String, selected: Set<String>): List<String> =
 fun TreeRow.isPlaying(songId: Long?, songFolder: String?): Boolean = when (this) {
     is TreeRow.Track -> song.id == songId
     is TreeRow.Folder -> !expanded && songFolder != null &&
-        (songFolder == node.path || songFolder.startsWith(node.path + "/"))
+        isAtOrInside(songFolder, node.path)
 }
 
 /**

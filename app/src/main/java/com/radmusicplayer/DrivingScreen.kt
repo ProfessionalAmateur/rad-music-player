@@ -152,7 +152,7 @@ fun DrivingPager(
     val pager = rememberPagerState(initialPage = if (isDriving) 1 else 0) { 2 }
     val wanted by rememberUpdatedState(isDriving)
     val swiped by rememberUpdatedState(onSwiped)
-    // When something else changes the screen, such as Bluetooth or the back button, slide there.
+    // When something else changes the screen, such as Bluetooth, a car or the back button, slide there.
     LaunchedEffect(isDriving) { pager.animateScrollToPage(if (isDriving) 1 else 0) }
     // Whenever the movement stops, check where it ended. "drop" skips the state at the start.
     LaunchedEffect(pager) {

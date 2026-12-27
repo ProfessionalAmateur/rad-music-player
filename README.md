@@ -72,7 +72,7 @@ Tap a folder, then a song. The rest of the folder plays after it.
 | To | Do this |
 | --- | --- |
 | Shuffle | Tap the crossed arrows beside the folder. Bright means on. |
-| Show all songs without subfolders | Tap the list button on a main folder |
+| Show all songs without subfolders | Tap the folder button on the right of a main folder. It becomes a list button; tap that to go back. |
 | Sort that list | Tap the sort button beside it |
 | Rename a folder in the app | Long press it and choose **Change display name…** |
 | Reorder main folders | Long press one, then drag |
@@ -160,6 +160,7 @@ make its source code available under the same license. There is no warranty.
 
 | Version | What changed |
 | --- | --- |
+| 0.7.3 | The layout button shows the current layout: folders or one list. |
 | 0.7.2 | The driving screen stays closed after you leave it. Settings opens fully on a phone without music. |
 | 0.7.1 | On the driving screen, the previous button restarts the song first. The driving screen also opens for Android Auto. |
 | 0.7 | Added this change log. |

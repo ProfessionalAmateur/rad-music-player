@@ -59,6 +59,15 @@ class MusicTreeTest {
     }
 
     @Test
+    fun `a folder is not inside one whose name merely starts the same`() {
+        assertEquals(true, isInside("p/Rock/Live", "p/Rock"))
+        assertEquals(false, isInside("p/Rock Live", "p/Rock"))
+        assertEquals(false, isInside("p/Rock", "p/Rock"))
+        assertEquals(true, isAtOrInside("p/Rock", "p/Rock"))
+        assertEquals(false, isAtOrInside("p/Rock Live", "p/Rock"))
+    }
+
+    @Test
     fun `missing and similarly named folders are not found`() {
         assertNull(tree.findFolder("p/Music/Roc"))
         assertNull(tree.findFolder("p/Podcasts"))

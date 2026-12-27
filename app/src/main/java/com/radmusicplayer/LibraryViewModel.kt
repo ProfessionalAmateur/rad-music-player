@@ -20,13 +20,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     private val library = MusicLibrary.get(app)
     // SharedPreferences is a small file, private to this app, that keeps settings between runs.
     private val settings = app.settingsFile()
-    private val saved = settings.loadLibraryChoices()
     private var loading: Job? = null
 
     private val _allFolders = MutableStateFlow<List<FolderNode>?>(null)
@@ -34,35 +34,10 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Every folder on the phone that contains audio, or null while loading. */
     val allFolders: StateFlow<List<FolderNode>?> = _allFolders.asStateFlow()
 
-    private val _selected = MutableStateFlow(saved.selected)
+    private val _choices = MutableStateFlow(settings.loadLibraryChoices())
 
-    /** Paths of the folders the user ticked. */
-    val selected: StateFlow<Set<String>> = _selected.asStateFlow()
-
-    private val _order = MutableStateFlow(saved.order)
-
-    /** The main folders in the user's own order. See orderedFolders for the rest. */
-    val order: StateFlow<List<String>> = _order.asStateFlow()
-
-    private val _flattened = MutableStateFlow(saved.flattened)
-
-    /** Chosen folders shown as one straight list instead of a tree. */
-    val flattened: StateFlow<Set<String>> = _flattened.asStateFlow()
-
-    private val _sorts = MutableStateFlow(saved.sorts)
-
-    /** The sort order picked for each folder's straight list. */
-    val sorts: StateFlow<Map<String, SongSort>> = _sorts.asStateFlow()
-
-    private val _shuffles = MutableStateFlow(saved.shuffles)
-
-    /** Folders with their own shuffle setting. See isShuffled for how the others are decided. */
-    val shuffles: StateFlow<Map<String, Boolean>> = _shuffles.asStateFlow()
-
-    private val _names = MutableStateFlow(saved.names)
-
-    /** The user's own names for folders, by path. */
-    val names: StateFlow<Map<String, String>> = _names.asStateFlow()
+    /** Everything the user chose about folders. LibrarySettings.kt loads and saves it. */
+    val choices: StateFlow<LibraryChoices> = _choices.asStateFlow()
 
     private val _skipTimes = MutableStateFlow(settings.loadSkipTimes())
     val skipTimes: StateFlow<SkipTimes> = _skipTimes.asStateFlow()
@@ -111,44 +86,41 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         loading = null
     }
 
+    // "updateAndGet" makes a changed copy of the choices, shows it, and hands it back for saving.
+
     /** Ticks or unticks a folder, and saves the choice. */
-    fun toggle(path: String) {
-        _selected.update { toggleFolder(path, it) }
-        settings.edit { putStringSet(KEY_FOLDERS, _selected.value) }
-    }
+    fun toggle(path: String) = settings.saveSelected(
+        _choices.updateAndGet { it.copy(selected = toggleFolder(path, it.selected)) }.selected
+    )
 
     /** Changes the order of the main folders, and saves it. */
-    fun setOrder(order: List<String>) {
+    fun setOrder(order: List<String>) = settings.saveFolderOrder(
         // Remember folders that are missing right now, such as those on a removed SD card.
-        _order.update { old -> order + (old - order.toSet()) }
-        settings.saveFolderOrder(_order.value)
-    }
+        _choices.updateAndGet { it.copy(order = order + (it.order - order.toSet())) }.order
+    )
 
     /** Switches a folder between tree and straight list, and saves the choice. */
-    fun toggleFlattened(path: String) {
-        _flattened.update { if (path in it) it - path else it + path }
-        settings.edit { putStringSet(KEY_FLATTENED, _flattened.value) }
-    }
+    fun toggleFlattened(path: String) = settings.saveFlattened(
+        _choices.updateAndGet {
+            it.copy(flattened = if (path in it.flattened) it.flattened - path else it.flattened + path)
+        }.flattened
+    )
 
     /** Changes how a folder's straight list is sorted, and saves the choice. */
-    fun setSort(path: String, sort: SongSort) {
-        _sorts.update { it + (path to sort) }
-        settings.edit {
-            putStringSet(KEY_SORTS, _sorts.value.map { (path, sort) -> "$path=${sort.name}" }.toSet())
-        }
-    }
+    fun setSort(path: String, sort: SongSort) = settings.saveSorts(
+        _choices.updateAndGet { it.copy(sorts = it.sorts + (path to sort)) }.sorts
+    )
 
     /** Turns shuffle on or off for a folder, and saves the choice. */
-    fun toggleFolderShuffle(path: String) {
-        _shuffles.update { toggleShuffle(path, it) }
-        settings.edit {
-            putStringSet(KEY_SHUFFLES, _shuffles.value.map { (path, on) -> "$path=$on" }.toSet())
-        }
-    }
+    fun toggleFolderShuffle(path: String) = settings.saveShuffles(
+        _choices.updateAndGet { it.copy(shuffles = toggleShuffle(path, it.shuffles)) }.shuffles
+    )
 
     /** Changes the name shown for a folder, and saves it. Null goes back to the real name. */
     fun renameFolder(path: String, name: String?) {
-        _names.update { if (name == null) it - path else it + (path to name) }
+        _choices.update {
+            it.copy(names = if (name == null) it.names - path else it.names + (path to name))
+        }
         settings.saveFolderName(path, name)
     }
 

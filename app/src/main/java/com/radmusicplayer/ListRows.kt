@@ -25,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -103,17 +104,7 @@ fun FolderRow(
             modifier = Modifier.rotate(if (canExpand && row.expanded) 90f else 0f),
         )
         Column(Modifier.weight(1f)) {
-            Text(
-                name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                pluralStringResource(R.plurals.song_count, row.node.songCount, row.node.songCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            NameAndCount(name, row.node.songCount)
             PopupMenu(isOpen = menuOpen, onClose = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.change_name)) },
@@ -128,6 +119,48 @@ fun FolderRow(
         CompositionLocalProvider(
             LocalMinimumInteractiveComponentSize provides FolderRowHeight,
             content = trailing,
+        )
+    }
+}
+
+/** The two lines of text for a folder or playlist. */
+@Composable
+fun NameAndCount(name: String, songCount: Int) {
+    Text(
+        name,
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Text(
+        pluralStringResource(R.plurals.song_count, songCount, songCount),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** The two lines of text for a song. The second is left out if there are no [details]. */
+@Composable
+fun TitleAndDetails(
+    title: String,
+    details: String?,
+    titleColor: Color = MaterialTheme.colorScheme.songTitle,
+    detailsColor: Color = MaterialTheme.colorScheme.songDetails,
+) {
+    Text(
+        title,
+        color = titleColor,
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (!details.isNullOrEmpty()) {
+        Text(
+            details,
+            style = MaterialTheme.typography.bodySmall,
+            color = detailsColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -174,23 +207,12 @@ fun SongRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(
-                row.song.title,
-                color = if (isPlaying) colors.primary else titleColor,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            TitleAndDetails(
+                title = row.song.title,
+                details = listOfNotNull(row.song.artist, row.song.album).joinToString(" • "),
+                titleColor = if (isPlaying) colors.primary else titleColor,
+                detailsColor = detailsColor,
             )
-            val details = listOfNotNull(row.song.artist, row.song.album).joinToString(" • ")
-            if (details.isNotEmpty()) {
-                Text(
-                    details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = detailsColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
         // The menu opens next to whatever shares its Box.
         Box {
@@ -236,6 +258,30 @@ fun PopupMenu(
     )
 }
 
+/** A menu for picking one of [choices], with the [current] one marked. */
+@Composable
+fun <T> ChoiceMenu(
+    isOpen: Boolean,
+    choices: List<T>,
+    current: T,
+    label: @Composable (T) -> String,
+    onChoose: (T) -> Unit,
+    onClose: () -> Unit,
+) {
+    PopupMenu(isOpen, onClose) {
+        choices.forEach { choice ->
+            DropdownMenuItem(
+                text = { Text(label(choice)) },
+                leadingIcon = { RadioButton(selected = choice == current, onClick = null) },
+                onClick = {
+                    onClose()
+                    onChoose(choice)
+                },
+            )
+        }
+    }
+}
+
 /** The line between rows. "Hairline" is a single pixel, the thinnest the screen can draw. */
 @Composable
 fun RowLine() {
@@ -252,6 +298,9 @@ fun rowKey(row: TreeRow): String = when (row) {
     is TreeRow.Folder -> "folder:${row.node.path}"
     is TreeRow.Track -> "song:${row.song.folderPath}:${row.song.id}"
 }
+
+/** Whether a row is a folder or a song, so the list can reuse a row for another of the same kind. */
+fun rowType(row: TreeRow): Any = row::class
 
 /** Adds the item if it is missing, or removes it if it is there. */
 fun List<String>.toggled(item: String) = if (item in this) this - item else this + item

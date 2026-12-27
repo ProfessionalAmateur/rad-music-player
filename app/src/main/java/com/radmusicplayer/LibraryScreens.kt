@@ -23,13 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
@@ -98,19 +96,29 @@ fun MainTopBar(
     )
 }
 
-/** The main screen: chosen folders and the songs inside them. */
+/** What can be done with a folder, given its path. LibraryViewModel does the work. */
+class FolderActions(
+    /** Given the main folders in their new order. */
+    val onReorder: (List<String>) -> Unit,
+    val onRename: (String) -> Unit,
+    val onSort: (String, SongSort) -> Unit,
+    val onToggleFlattened: (String) -> Unit,
+    val onToggleShuffle: (String) -> Unit,
+)
+
+/**
+ * The main screen: chosen folders and the songs inside them. [playingFolder] is where the current
+ * song's file is.
+ */
 @Composable
 fun LibraryScreen(
     allFolders: List<FolderNode>?,
     choices: LibraryChoices,
-    onReorder: (List<String>) -> Unit,
-    onRename: (String) -> Unit,
-    onSort: (String, SongSort) -> Unit,
-    onToggleFlattened: (String) -> Unit,
+    folderActions: FolderActions,
     onOpenSettings: () -> Unit,
     onChooseFolders: () -> Unit,
-    playingId: Long?,
-    onToggleShuffle: (String) -> Unit,
+    playing: PlayerState?,
+    playingFolder: String?,
     onPlay: (TreeRow.Track) -> Unit,
     songActions: (Song) -> List<SongAction>,
     onSearch: () -> Unit,
@@ -120,7 +128,6 @@ fun LibraryScreen(
     showRequests: Int,
     shouldShowPlaying: () -> Boolean,
     backClosesFolders: Boolean,
-    isMusicPlaying: Boolean,
     onCloseApp: () -> Unit,
     onPlayingShown: () -> Unit,
     playerPanel: @Composable () -> Unit,
@@ -128,14 +135,17 @@ fun LibraryScreen(
     var expanded by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Kept here, outside the tabs, so the list stays where it was after visiting Playlists.
     val listState = rememberLazyListState()
-    val songFolders = remember(allFolders) { allFolders.orEmpty().songFolders() }
-    val playingFolder = songFolders[playingId]
+    val playingId = playing?.songId
     // Back asks before closing the app. When several of these are active, Android uses the one
     // added last, so the ones further down that close a folder or playlist go first.
     var isAskingToClose by rememberSaveable { mutableStateOf(false) }
     BackHandler { isAskingToClose = true }
     if (isAskingToClose) {
-        CloseAppDialog(isMusicPlaying, onCancel = { isAskingToClose = false }, onClose = onCloseApp)
+        CloseAppDialog(
+            isMusicPlaying = playing?.isPlaying == true,
+            onCancel = { isAskingToClose = false },
+            onClose = onCloseApp,
+        )
     }
     Scaffold(
         topBar = {
@@ -201,16 +211,18 @@ fun LibraryScreen(
                     val folderButtons: @Composable (TreeRow.Folder, () -> Unit) -> Unit =
                         { row, onRearranged ->
                             val path = row.node.path
-                            ShuffleButton(isShuffled(path, choices.shuffles)) { onToggleShuffle(path) }
+                            ShuffleButton(isShuffled(path, choices.shuffles)) {
+                                folderActions.onToggleShuffle(path)
+                            }
                             if (row.depth == 0 && row.node.folders.isNotEmpty()) {
                                 if (path in choices.flattened) {
                                     SortButton(choices.sorts[path] ?: SongSort.FOLDER) {
-                                        onSort(path, it)
+                                        folderActions.onSort(path, it)
                                         onRearranged()
                                     }
                                 }
                                 FlattenButton(path in choices.flattened) {
-                                    onToggleFlattened(path)
+                                    folderActions.onToggleFlattened(path)
                                     // Open the folder so the change is visible.
                                     if (path !in expanded) expanded = expanded + path
                                     onRearranged()
@@ -224,7 +236,7 @@ fun LibraryScreen(
                     SideEffect {
                         drag.folders = folders.map { it.path }
                         drag.onDropped = { path, newOrder ->
-                            onReorder(newOrder)
+                            folderActions.onReorder(newOrder)
                             dropped = path
                         }
                     }
@@ -275,7 +287,7 @@ fun LibraryScreen(
                                     FolderRow(
                                         row = row,
                                         name = nameOf(row.node.path),
-                                        onRename = { onRename(row.node.path) },
+                                        onRename = { folderActions.onRename(row.node.path) },
                                         drag = drag,
                                         onExpand = {
                                             expanded = expanded - row.node.path
@@ -286,13 +298,13 @@ fun LibraryScreen(
                                 }
                             },
                         ) {
-                            items(rows, key = ::rowKey) { row ->
+                            items(rows, key = ::rowKey, contentType = ::rowType) { row ->
                                 val isPlaying = row.isPlaying(playingId, playingFolder)
                                 when (row) {
                                     is TreeRow.Folder -> FolderRow(
                                         row = row,
                                         name = nameOf(row.node.path),
-                                        onRename = { onRename(row.node.path) },
+                                        onRename = { folderActions.onRename(row.node.path) },
                                         drag = drag,
                                         isPlaying = isPlaying,
                                         onExpand = { expanded = expanded.toggled(row.node.path) },
@@ -382,12 +394,15 @@ fun ShuffleButton(isOn: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Shows the view a tap switches to: a straight list or the folder tree. */
+/**
+ * Switches between a straight list and the folder tree. The icon shows the current layout, while
+ * the description, read aloud by screen readers, says what a tap does.
+ */
 @Composable
 private fun FlattenButton(isFlat: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
-            painterResource(if (isFlat) R.drawable.ic_folder else R.drawable.ic_list),
+            painterResource(if (isFlat) R.drawable.ic_list else R.drawable.ic_folder),
             contentDescription = stringResource(
                 if (isFlat) R.string.show_as_tree else R.string.show_as_list
             ),
@@ -406,18 +421,14 @@ private fun SortButton(current: SongSort, onSort: (SongSort) -> Unit) {
                 contentDescription = stringResource(R.string.sort_songs),
             )
         }
-        PopupMenu(isOpen = menuOpen, onClose = { menuOpen = false }) {
-            SongSort.entries.forEach { sort ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(sortLabel(sort))) },
-                    leadingIcon = { RadioButton(selected = sort == current, onClick = null) },
-                    onClick = {
-                        menuOpen = false
-                        onSort(sort)
-                    },
-                )
-            }
-        }
+        ChoiceMenu(
+            isOpen = menuOpen,
+            choices = SongSort.entries,
+            current = current,
+            label = { stringResource(sortLabel(it)) },
+            onChoose = onSort,
+            onClose = { menuOpen = false },
+        )
     }
 }
 

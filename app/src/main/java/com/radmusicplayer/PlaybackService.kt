@@ -254,13 +254,8 @@ class PlaybackService : MediaLibraryService() {
     private inner class PlayerWithOurSkips : ForwardingPlayer(player) {
         override fun getSeekBackIncrement() = settings.loadSkipTimes().short * 1_000L
         override fun getSeekForwardIncrement() = settings.loadSkipTimes().short * 1_000L
-        override fun seekBack() = skip(-seekBackIncrement)
-        override fun seekForward() = skip(seekForwardIncrement)
-
-        private fun skip(changeMs: Long) {
-            val length = knownDuration()
-            if (length > 0) seekTo(skipTarget(currentPosition, changeMs, length))
-        }
+        override fun seekBack() = skipBy(-seekBackIncrement)
+        override fun seekForward() = skipBy(seekForwardIncrement)
 
         // Normally skipping is not offered until a song's file has been opened. Ours works
         // before that too, using the length from the song's tags.

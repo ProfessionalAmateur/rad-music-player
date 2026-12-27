@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 private const val BACKUP_NAME = "rad-playlists.json"
@@ -256,21 +255,6 @@ private fun PlaylistRow(
         }
         ShuffleButton(isShuffled, onToggleShuffle)
     }
-}
-
-@Composable
-private fun NameAndCount(name: String, songCount: Int) {
-    Text(
-        name,
-        style = MaterialTheme.typography.titleMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-    Text(
-        pluralStringResource(R.plurals.song_count, songCount, songCount),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 /** The songs in one playlist, under a heading that stays in place while scrolling. */

@@ -44,8 +44,6 @@ fun carSearchKey(query: String) = SEARCH_KEY + query
  */
 const val MAX_CAR_SONGS = 300
 
-fun isCarPartId(id: String) = id.startsWith(PART_ID)
-
 fun isCarSongId(id: String) = id.startsWith(SONG_ID)
 
 /** One item in the car: a tab, a folder or playlist to open, a song, or the way to the player. */
@@ -135,6 +133,19 @@ fun carEntries(
         inParts(id, songsUnder(node, choices), node.path) { partName(it, node.path, choices) }
 }
 
+/** The one item with this ID, for when Android Auto asks about it, or null if it is gone. */
+fun carEntry(id: String, tree: List<FolderNode>, choices: LibraryChoices): CarEntry? = when {
+    id == CAR_FOLDERS -> CarEntry.FoldersTab
+    id == CAR_PLAYLISTS -> CarEntry.PlaylistsTab
+    id == CAR_NOW_PLAYING -> CarEntry.NowPlaying
+    id.startsWith(PLAYLIST_KEY) -> carEntries(CAR_PLAYLISTS, tree, choices)
+        ?.find { it is CarEntry.PlaylistTile && it.playlist.key == id }
+    id.startsWith(PART_ID) -> carPart(id, tree, choices)
+    isCarSongId(id) -> carQueue(id, tree, choices)
+        ?.let { CarEntry.Track(it.songs[it.index], folder = listOfSong(id)) }
+    else -> findCarFolder(id, tree, choices)?.let { CarEntry.Folder(it) }
+}
+
 /** Lists the songs, or if there are too many for the car, parts to open. [id] is the list's own. */
 private fun inParts(
     id: String,
@@ -174,11 +185,11 @@ private fun partSongs(
     return songs.slice(part).map { CarEntry.Track(it, source) }
 }
 
-/** The description of one part, for when Android Auto asks about it by its ID. */
-fun carPart(id: String, tree: List<FolderNode>, choices: LibraryChoices): CarEntry? {
+/** The description of one part. */
+private fun carPart(id: String, tree: List<FolderNode>, choices: LibraryChoices): CarEntry? {
     val list = id.removePrefix(PART_ID).substringAfter(':')
     // A part never holds more parts, so such an ID is not one of ours.
-    if (isCarPartId(list)) return null
+    if (list.startsWith(PART_ID)) return null
     return carEntries(list, tree, choices)?.find { it is CarEntry.Part && it.id == id }
 }
 
@@ -202,11 +213,14 @@ private fun partName(song: Song, folder: String, choices: LibraryChoices): Strin
 
 private fun String.firstLetter() = trim().take(1).uppercase().ifEmpty { null }
 
+/** Where the song with this ID was listed. See carSongId. */
+private fun listOfSong(id: String) = id.removePrefix(SONG_ID).substringAfter(':')
+
 /** The list to play for a song picked in the car, or null if the song is gone. */
 fun carQueue(id: String, tree: List<FolderNode>, choices: LibraryChoices): CarQueue? {
     if (!isCarSongId(id)) return null
     val songId = id.removePrefix(SONG_ID).substringBefore(':').toLongOrNull() ?: return null
-    val folder = id.removePrefix(SONG_ID).substringAfter(':')
+    val folder = listOfSong(id)
     val songs = songsListedIn(folder, tree, choices) ?: return null
     val index = songs.indexOfFirst { it.id == songId }
     if (index < 0) return null
@@ -261,7 +275,7 @@ fun songsMatching(query: String, tree: List<FolderNode>, choices: LibraryChoices
     return chosenSongs(tree, choices).filter { song ->
         // Skips the first part of the path, which is Android's name for the storage.
         val folders = song.folderPath.substringAfter('/', "")
-        val ownNames = choices.names.filterKeys { "${song.folderPath}/".startsWith("$it/") }.values
+        val ownNames = choices.names.filterKeys { isAtOrInside(song.folderPath, it) }.values
         val text = (listOfNotNull(song.title, song.artist, song.album, folders) + ownNames)
             .joinToString(" ")
         words.all { text.contains(it, ignoreCase = true) }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -82,7 +81,7 @@ fun SongPicker(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             ScrollingList {
-                items(rows, key = ::rowKey) { row ->
+                items(rows, key = ::rowKey, contentType = ::rowType) { row ->
                     when (row) {
                         is TreeRow.Folder -> {
                             val inside = remember(row.node, alreadyIn) {
@@ -144,22 +143,7 @@ private fun PickRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(
-                row.song.title,
-                color = MaterialTheme.colorScheme.songTitle,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            row.song.artist?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.songDetails,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            TitleAndDetails(row.song.title, row.song.artist)
         }
         Checkbox(checked = isPicked, onCheckedChange = null, enabled = canChange)
     }

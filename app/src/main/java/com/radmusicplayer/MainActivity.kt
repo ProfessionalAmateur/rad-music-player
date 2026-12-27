@@ -118,16 +118,11 @@ private fun MusicScreens(
 ) {
     val activity = LocalActivity.current
     val allFolders by library.allFolders.collectAsState()
-    val selected by library.selected.collectAsState()
-    val order by library.order.collectAsState()
-    val flattened by library.flattened.collectAsState()
+    val choices by library.choices.collectAsState()
     val playing by player.state.collectAsState()
-    val shuffles by library.shuffles.collectAsState()
     val skipTimes by library.skipTimes.collectAsState()
     val autoPlay by library.autoPlay.collectAsState()
     val backClosesFolders by library.backClosesFolders.collectAsState()
-    val sorts by library.sorts.collectAsState()
-    val names by library.names.collectAsState()
     // "rememberSaveable" keeps the value when the phone is rotated.
     var showSettings by rememberSaveable { mutableStateOf(false) }
     // Whether settings should open at the music folders, further down the list.
@@ -138,19 +133,16 @@ private fun MusicScreens(
     var addingTo by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val playlists by playlistModel.playlists.collectAsState()
-    val choices = remember(selected, order, flattened, sorts, shuffles, names) {
-        LibraryChoices(selected, order, flattened, sorts, shuffles, names)
-    }
     // "lazy" waits until the Playlists tab first asks for it, so the app opens a little sooner.
-    val songIndex = remember(allFolders, selected) {
+    val songIndex = remember(allFolders, choices.selected) {
         lazy { allFolders?.let { SongIndex(chosenSongs(it, choices)) } }
     }
 
     // Runs again whenever one of its inputs changes, so switching a folder's shuffle takes
     // effect at once if music from that folder is playing.
     val folder = playing?.folder
-    LaunchedEffect(folder, shuffles) {
-        if (folder != null) player.setShuffle(isShuffled(folder, shuffles))
+    LaunchedEffect(folder, choices.shuffles) {
+        if (folder != null) player.setShuffle(isShuffled(folder, choices.shuffles))
     }
 
     // Goes up by one for each double tap on the song name, which makes the list scroll again.
@@ -181,7 +173,7 @@ private fun MusicScreens(
             deleteSong(song)
         }
     fun play(row: TreeRow.Track) {
-        val shuffle = row.folder?.let { isShuffled(it, shuffles) } ?: false
+        val shuffle = row.folder?.let { isShuffled(it, choices.shuffles) } ?: false
         player.play(row.song, row.queue, row.folder, shuffle)
     }
     // Bluetooth is looked up right away, so the main screen does not flash up first.
@@ -208,7 +200,19 @@ private fun MusicScreens(
         }
     }
     val target = playlists.find { it.id == addingTo }
-    val renameFolder = rememberFolderRenamer(names, library::renameFolder)
+    val renameFolder = rememberFolderRenamer(choices.names, library::renameFolder)
+    val folderActions = remember(library, renameFolder) {
+        FolderActions(
+            onReorder = library::setOrder,
+            onRename = renameFolder,
+            onSort = library::setSort,
+            onToggleFlattened = library::toggleFlattened,
+            onToggleShuffle = library::toggleFolderShuffle,
+        )
+    }
+    // Which folder the current song is in, for the path at the top and the mark in the list.
+    val songFolders = remember(allFolders) { allFolders.orEmpty().songFolders() }
+    val playingFolder = playing?.let { songFolders[it.songId] }
 
     // Without a song there is nothing to control, so the folders show instead.
     val isDriving = playing != null && driving.isShowing
@@ -229,7 +233,7 @@ private fun MusicScreens(
         BackHandler { showSettings = false }
         SettingsScreen(
             allFolders = allFolders,
-            selected = selected,
+            selected = choices.selected,
             onToggle = library::toggle,
             skipTimes = skipTimes,
             onSkipTimes = library::setSkipTimes,
@@ -244,7 +248,7 @@ private fun MusicScreens(
         SongPicker(
             playlist = target,
             folders = remember(allFolders, choices) { chosenFolders(allFolders.orEmpty(), choices) },
-            names = names,
+            names = choices.names,
             onAdd = { songs ->
                 playlistModel.change(target.id) { it.with(songs.map(Song::toPlaylistSong)) }
                 addingTo = null
@@ -272,12 +276,11 @@ private fun MusicScreens(
             if (showDriving) {
                 if (song == null) return@DrivingPager
                 BackHandler(enabled = isDriving, onBack = ::leaveDriving)
-                val songFolders = remember(allFolders) { allFolders.orEmpty().songFolders() }
                 DrivingScreen(song, player, skipTimes, topBar = {
                     MainTopBar(
-                        playingFolder = songFolders[song.songId],
-                        selected = selected,
-                        names = names,
+                        playingFolder = playingFolder,
+                        selected = choices.selected,
+                        names = choices.names,
                         onSearch = { showSearch = true },
                         onOpenSettings = {
                             startAtFolders = false
@@ -292,10 +295,7 @@ private fun MusicScreens(
                 LibraryScreen(
                     allFolders = allFolders,
                     choices = choices,
-                    onReorder = library::setOrder,
-                    onRename = renameFolder,
-                    onSort = library::setSort,
-                    onToggleFlattened = library::toggleFlattened,
+                    folderActions = folderActions,
                     onOpenSettings = {
                         startAtFolders = false
                         showSettings = true
@@ -304,8 +304,8 @@ private fun MusicScreens(
                         startAtFolders = true
                         showSettings = true
                     },
-                    playingId = playing?.songId,
-                    onToggleShuffle = library::toggleFolderShuffle,
+                    playing = playing,
+                    playingFolder = playingFolder,
                     onPlay = ::play,
                     songActions = ::allActions,
                     onSearch = { showSearch = true },
@@ -319,7 +319,7 @@ private fun MusicScreens(
                             openId = openPlaylist,
                             onOpen = { openPlaylist = it },
                             playing = playing,
-                            shuffles = shuffles,
+                            shuffles = choices.shuffles,
                             onToggleShuffle = library::toggleFolderShuffle,
                             onPlay = ::play,
                             onAddSongs = { addingTo = it.id },
@@ -329,7 +329,6 @@ private fun MusicScreens(
                     },
                     showRequests = showRequests,
                     backClosesFolders = backClosesFolders,
-                    isMusicPlaying = playing?.isPlaying == true,
                     onCloseApp = {
                         player.stopMusic()
                         activity?.finishAndRemoveTask()

@@ -1,8 +1,8 @@
 package com.radmusicplayer
 
 /*
- * Reads the choices the user made about folders. The phone screens and Android Auto both use
- * this, so the car shows the same folders in the same order.
+ * Loads and saves the choices the user made about folders. The phone screens and Android Auto both
+ * use this, so the car shows the same folders in the same order.
  */
 
 import android.content.SharedPreferences
@@ -53,21 +53,42 @@ fun SharedPreferences.loadLibraryChoices(): LibraryChoices {
         // Text sets have no order, so this is one text with a folder on each line.
         order = getString(KEY_ORDER, null)?.lines().orEmpty(),
         flattened = texts(KEY_FLATTENED),
-        // Saved as one text entry per folder, such as "external_primary/Music=ALBUM".
-        sorts = texts(KEY_SORTS).mapNotNull { entry ->
-            val sort = SongSort.entries.find { it.name == entry.substringAfterLast('=') }
-            sort?.let { entry.substringBeforeLast('=') to it }
-        }.toMap(),
-        // Saved the same way, such as "external_primary/Music=true".
-        shuffles = texts(KEY_SHUFFLES).associate {
-            it.substringBeforeLast('=') to it.substringAfterLast('=').toBoolean()
-        },
+        sorts = sortsFromTexts(texts(KEY_SORTS)),
+        shuffles = shufflesFromTexts(texts(KEY_SHUFFLES)),
         names = all.entries.mapNotNull { (key, value) ->
             if (key.startsWith(NAME_PREFIX) && value is String) key.removePrefix(NAME_PREFIX) to value
             else null
         }.toMap(),
     )
 }
+
+// Sort orders and shuffle settings are saved as one text for each folder, such as
+// "external_primary/Music=ALBUM" or "external_primary/Music=true".
+
+fun sortsToTexts(sorts: Map<String, SongSort>): Set<String> =
+    sorts.map { (path, sort) -> "$path=${sort.name}" }.toSet()
+
+fun sortsFromTexts(texts: Set<String>): Map<String, SongSort> = texts.mapNotNull { text ->
+    val sort = SongSort.entries.find { it.name == text.substringAfterLast('=') }
+    sort?.let { text.substringBeforeLast('=') to it }
+}.toMap()
+
+fun shufflesToTexts(shuffles: Map<String, Boolean>): Set<String> =
+    shuffles.map { (path, isOn) -> "$path=$isOn" }.toSet()
+
+fun shufflesFromTexts(texts: Set<String>): Map<String, Boolean> = texts.associate {
+    it.substringBeforeLast('=') to it.substringAfterLast('=').toBoolean()
+}
+
+fun SharedPreferences.saveSelected(paths: Set<String>) = edit { putStringSet(KEY_FOLDERS, paths) }
+
+fun SharedPreferences.saveFlattened(paths: Set<String>) = edit { putStringSet(KEY_FLATTENED, paths) }
+
+fun SharedPreferences.saveSorts(sorts: Map<String, SongSort>) =
+    edit { putStringSet(KEY_SORTS, sortsToTexts(sorts)) }
+
+fun SharedPreferences.saveShuffles(shuffles: Map<String, Boolean>) =
+    edit { putStringSet(KEY_SHUFFLES, shufflesToTexts(shuffles)) }
 
 /** Saves the order of the main folders. */
 fun SharedPreferences.saveFolderOrder(order: List<String>) =

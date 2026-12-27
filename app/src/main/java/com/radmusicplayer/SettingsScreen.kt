@@ -21,11 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -237,18 +235,14 @@ private fun SkipSetting(
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Box {
             TextButton(onClick = { menuOpen = true }) { Text(resources.skipName(current)) }
-            PopupMenu(isOpen = menuOpen, onClose = { menuOpen = false }) {
-                choices.forEach { seconds ->
-                    DropdownMenuItem(
-                        text = { Text(resources.skipName(seconds)) },
-                        leadingIcon = { RadioButton(selected = seconds == current, onClick = null) },
-                        onClick = {
-                            menuOpen = false
-                            onChoose(seconds)
-                        },
-                    )
-                }
-            }
+            ChoiceMenu(
+                isOpen = menuOpen,
+                choices = choices,
+                current = current,
+                label = { resources.skipName(it) },
+                onChoose = onChoose,
+                onClose = { menuOpen = false },
+            )
         }
     }
 }

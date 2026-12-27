@@ -67,6 +67,22 @@ fun Player.startOf(song: Song, folder: String?, places: FolderPlaces): Long {
 fun Player.knownDuration(): Long =
     duration.takeIf { it != C.TIME_UNSET } ?: currentMediaItem?.mediaMetadata?.durationMs ?: 0
 
+/**
+ * Moves to a position in the current song. This names the song as well, because until a song's file
+ * has been opened, a player used from the screens ignores requests that give only a position.
+ */
+fun Player.seekInSong(positionMs: Long) = seekTo(currentMediaItemIndex, positionMs)
+
+/** Where a skip lands, never before the start or past the end of the song. */
+fun skipTarget(positionMs: Long, changeMs: Long, durationMs: Long): Long =
+    (positionMs + changeMs).coerceIn(0, durationMs.coerceAtLeast(0))
+
+/** Skips within the song, or back if negative. The app, lock screen and car all use this. */
+fun Player.skipBy(changeMs: Long) {
+    val length = knownDuration()
+    if (length > 0) seekInSong(skipTarget(currentPosition, changeMs, length))
+}
+
 val MediaItem.folder: String? get() = mediaMetadata.extras?.getString(EXTRA_FOLDER)
 
 class PlaybackMemory(context: Context) {
@@ -79,7 +95,6 @@ class PlaybackMemory(context: Context) {
         write = { folder, value -> placesFile.edit { putString(folder, value) } },
     )
 
-    // AtomicFile keeps the old copy until the new one is complete, so a crash cannot damage it.
     private val queueFile = AtomicFile(File(context.filesDir, "queue.json"))
 
     /** Saves which song in the list is current, and exactly how far in. */
@@ -112,17 +127,8 @@ class PlaybackMemory(context: Context) {
                     .put("folder", item.folder)
             )
         }
-        val stream = try {
-            queueFile.startWrite()
-        } catch (_: IOException) {
-            return // For example, storage is full. Music still plays; only the memory is lost.
-        }
-        try {
-            stream.write(json.toString().toByteArray())
-            queueFile.finishWrite(stream)
-        } catch (_: IOException) {
-            queueFile.failWrite(stream)
-        }
+        // If this fails, music still plays. Only the memory of this list is lost.
+        queueFile.writeText(json.toString())
     }
 
     /** The list from last time, or null if there is none. */

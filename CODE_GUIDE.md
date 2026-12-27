@@ -37,6 +37,7 @@ Source files are in `app/src/main/java/com/radmusicplayer/`. A good reading orde
 | `CarConnection.kt` | Notices when Android Auto connects, to resume music and open the driving screen. |
 | `FolderPlaces.kt` | Decides whether a song resumes or starts from the beginning. |
 | `PlaybackMemory.kt` | Saves the last list played and your place in each folder. |
+| `SafeFile.kt` | Saves a file without ever leaving a damaged one behind. |
 | `DeleteSong.kt` | Asks for confirmation, then has Android delete a song file. |
 | `AutoPlay.kt` | Starts music when the app opens or Bluetooth connects. |
 | `AutoPlaySection.kt` | Draws the settings for playing automatically. |
