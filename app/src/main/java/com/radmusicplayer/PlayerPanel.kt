@@ -386,11 +386,10 @@ fun rememberPressStrength(touches: InteractionSource): State<Float> {
 }
 
 /**
- * A thin orange outline while a button is pressed. [touches] must be the button's own, and [corner]
- * is how round the button is.
+ * A thin orange outline while a button is pressed. [touches] must be the button's own.
  */
 @Composable
-fun Modifier.pressOutline(touches: InteractionSource, corner: Dp = 8.dp): Modifier {
+private fun Modifier.pressOutline(touches: InteractionSource): Modifier {
     val strength = rememberPressStrength(touches)
     return drawWithContent {
         drawContent()
@@ -401,7 +400,7 @@ fun Modifier.pressOutline(touches: InteractionSource, corner: Dp = 8.dp): Modifi
                 color = MarkerColor,
                 topLeft = Offset(line / 2, line / 2),
                 size = Size(size.width - line, size.height - line),
-                cornerRadius = CornerRadius(corner.toPx()),
+                cornerRadius = CornerRadius(8.dp.toPx()),
                 style = Stroke(line),
                 alpha = strength.value,
             )
@@ -420,7 +419,7 @@ private fun PlayerButtons(state: PlayerState, player: PlayerViewModel, skipTimes
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SongButton(R.drawable.ic_previous, R.string.previous_song, isEnabled = true, player::previous)
+        SongButton(R.drawable.ic_previous, R.string.previous_song, isEnabled = true, { player.previous() })
         SkipButton(isBack = true, state.songId, skipTimes, player::skipBy, Modifier.weight(1f))
         // The one button with a background, because it is used the most.
         FilledIconButton(

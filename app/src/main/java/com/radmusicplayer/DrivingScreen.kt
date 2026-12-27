@@ -374,7 +374,7 @@ private fun DrivingButtons(
                 DrivingButton(
                     icon = R.drawable.ic_previous,
                     name = stringResource(R.string.previous_song),
-                    onClick = player::previous,
+                    onClick = { player.previous(restartFirst = true) },
                 )
                 DrivingButton(
                     icon = R.drawable.ic_next,
@@ -455,7 +455,7 @@ private fun RowScope.DrivingButton(
         border = drivingBorder(),
         contentPadding = PaddingValues(4.dp),
         interactionSource = touches,
-        modifier = Modifier.weight(1f).fillMaxHeight().pressOutline(touches, DrivingCorner),
+        modifier = Modifier.weight(1f).fillMaxHeight(),
     ) {
         // Two pieces, placed differently below depending on the space there is.
         val picture: @Composable () -> Unit = {

@@ -102,9 +102,10 @@ it off.
 
 <img src="docs/screenshots/driving-screen.png" alt="The driving screen: cover art, playback bar and large buttons" width="240">
 
-- **Open:** slide left on the main screen. With a song loaded, it also opens in the app while Bluetooth
-  audio is connected, including headphones and speakers.
-- **Close:** slide right or press back. It also closes when Bluetooth disconnects.
+- **Open:** slide left on the main screen. With a song loaded, it also opens in the app while Android
+  Auto or Bluetooth audio is connected, including headphones and speakers.
+- **Close:** slide right or press back. It also closes when they disconnect.
+- **Previous song:** press once to restart the current song, and again to go to the one before it.
 - The phone's screen stays on while it is open.
 
 ### Android Auto
@@ -159,6 +160,7 @@ make its source code available under the same license. There is no warranty.
 
 | Version | What changed |
 | --- | --- |
+| 0.7.1 | On the driving screen, the previous button restarts the song first. The driving screen also opens for Android Auto. |
 | 0.7 | Added this change log. |
 | 0.6.2 | The previous button restarts the first song. A second back press closes the app. |
 | 0.6.1 | Lined up the driving screen's playback bar with the play button. |

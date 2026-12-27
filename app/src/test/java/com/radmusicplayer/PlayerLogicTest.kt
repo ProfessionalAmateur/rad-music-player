@@ -151,6 +151,16 @@ class PlayerLogicTest {
     }
 
     @Test
+    fun `previous on the driving screen restarts the song first and then goes back`() {
+        assertEquals(true, previousRestarts(60_000, hasPrevious = true, restartFirst = true))
+        assertEquals(false, previousRestarts(500, hasPrevious = true, restartFirst = true))
+        // The first song has nothing before it, so it always restarts.
+        assertEquals(true, previousRestarts(500, hasPrevious = false, restartFirst = true))
+        // The main player goes straight to the previous song.
+        assertEquals(false, previousRestarts(60_000, hasPrevious = true, restartFirst = false))
+    }
+
+    @Test
     fun `only the other earbud soon after the first is ignored`() {
         val left = EarbudConnection("left", 1_000)
         assertEquals(false, isSecondEarbud(null, left))

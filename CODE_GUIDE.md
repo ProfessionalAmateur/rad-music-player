@@ -34,7 +34,7 @@ Source files are in `app/src/main/java/com/radmusicplayer/`. A good reading orde
 | `SearchScreen.kt` | Draws the search screen. |
 | `CarLibrary.kt` | Decides what Android Auto lists and plays, and searches for songs. Plain logic. |
 | `MusicBrowser.kt` | Answers Android Auto and other outside requests, and limits who may ask. |
-| `CarConnection.kt` | Resumes music when Android Auto connects. |
+| `CarConnection.kt` | Notices when Android Auto connects, to resume music and open the driving screen. |
 | `FolderPlaces.kt` | Decides whether a song resumes or starts from the beginning. |
 | `PlaybackMemory.kt` | Saves the last list played and your place in each folder. |
 | `DeleteSong.kt` | Asks for confirmation, then has Android delete a song file. |
@@ -45,7 +45,7 @@ Source files are in `app/src/main/java/com/radmusicplayer/`. A good reading orde
 | `SkipTimes.kt` | The adjustable skip lengths. |
 | `PlayerViewModel.kt` | Passes requests such as "pause" to the service, and reports what is playing. |
 | `PlayerPanel.kt` | Draws the song name, seek bar and playback buttons. |
-| `DrivingScreen.kt` | Draws the large buttons shown while Bluetooth is connected, and notices when it is. |
+| `DrivingScreen.kt` | Draws the large buttons shown while driving, and notices when Bluetooth is connected. |
 | `Theme.kt` | Sets the colors, with a few numbers that are easy to adjust. |
 | `MainActivity.kt` | Starts the app, asks for music access, and picks the screen. |
 

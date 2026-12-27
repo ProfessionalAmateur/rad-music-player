@@ -56,12 +56,13 @@ A private, offline music player. Supports Android 14 and newer.
 - Each can be turned on or off.
 
 ### Driving screen
-- Opens by itself while any Bluetooth audio device is connected, and returns to the main screen when
-  it disconnects. Android does not let the app come to the front by itself.
+- Opens by itself while Android Auto or any Bluetooth audio device is connected, and returns to the
+  main screen when it disconnects. Android does not let the app come to the front by itself.
 - The same top bar as the main screen, then the song's cover art (or a music note), name, artist
   and album, and the playback bar.
 - Keeps the phone's screen on.
 - Three rows of large buttons: play/pause; previous and next song; long and short skips each way.
+- Previous restarts a song that is more than 3 seconds in. Pressed again, it goes to the song before.
 - Slide left on the main screen to open it at any time, and right to go back.
   Both screens follow the finger.
 - The back button or sliding right leaves it until the next connection.

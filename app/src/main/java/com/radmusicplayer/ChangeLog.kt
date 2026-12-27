@@ -10,6 +10,11 @@ package com.radmusicplayer
 class Release(val version: String, val changes: String)
 
 val changeLog = listOf(
+    Release(
+        "0.7.1",
+        "On the driving screen, the previous button restarts the song first. " +
+            "The driving screen also opens for Android Auto.",
+    ),
     Release("0.7", "Added this change log."),
     Release(
         "0.6.2",

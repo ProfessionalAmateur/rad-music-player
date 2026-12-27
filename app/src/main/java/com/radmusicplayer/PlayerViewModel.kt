@@ -49,6 +49,13 @@ private const val UNDO_SECONDS = 10
 /** Going back to the start sooner than this into a song is not worth an undo step. */
 private const val MIN_UNDO_RESTART_MS = 1_000
 
+/** On the driving screen, "previous" restarts a song that is further along than this. */
+private const val RESTART_AFTER_MS = 3_000
+
+/** Whether "previous" starts the current song over, instead of going to the one before it. */
+fun previousRestarts(positionMs: Long, hasPrevious: Boolean, restartFirst: Boolean): Boolean =
+    !hasPrevious || restartFirst && positionMs > RESTART_AFTER_MS
+
 /** The most song changes that can be undone, so the list cannot grow without limit. */
 private const val MAX_UNDO_STEPS = 50
 
@@ -338,10 +345,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         player.seekToNextMediaItem()
     }
 
-    /** Goes to the previous song. If this is the first one, starts it from the beginning. */
-    fun previous() {
+    /**
+     * Goes to the previous song. If this is the first one, starts it from the beginning.
+     *
+     * With [restartFirst], any song that is a few seconds in starts from the beginning. The song is
+     * then at its start, so pressing again goes to the previous one.
+     */
+    fun previous(restartFirst: Boolean = false) {
         val player = player ?: return
-        if (!player.hasPreviousMediaItem()) {
+        if (previousRestarts(player.currentPosition, player.hasPreviousMediaItem(), restartFirst)) {
             if (player.currentPosition >= MIN_UNDO_RESTART_MS) prepareUndo()
             seekTo(0)
             return

@@ -183,19 +183,26 @@ private fun MusicScreens(
         val shuffle = row.folder?.let { isShuffled(it, shuffles) } ?: false
         player.play(row.song, row.queue, row.folder, shuffle)
     }
-    // The driving screen shows while Bluetooth audio is connected. Going back leaves it until the
-    // next connection. The user can also open it at any time, by sliding left.
+    // The driving screen shows while Bluetooth audio or Android Auto is connected. Going back leaves
+    // it until the next connection. The user can also open it at any time, by sliding left.
     var openedDriving by rememberSaveable { mutableStateOf(false) }
     var leftDriving by rememberSaveable { mutableStateOf(false) }
     val isBluetoothOn = rememberBluetoothConnected(onDisconnected = {
         openedDriving = false
         leftDriving = false
     })
+    // Android Auto often plays through its own connection, so Bluetooth alone would miss it.
+    // Its start is always a new drive, even if headphones were connected before.
+    val isInCar = rememberCarConnected(onChanged = { isConnected ->
+        leftDriving = false
+        if (!isConnected) openedDriving = false
+    })
+    val isConnected = isBluetoothOn || isInCar
     // It may have disconnected while the app was closed.
-    LaunchedEffect(Unit) { if (!isBluetoothOn) leftDriving = false }
+    LaunchedEffect(Unit) { if (!isConnected) leftDriving = false }
     fun leaveDriving() {
         openedDriving = false
-        leftDriving = isBluetoothOn
+        leftDriving = isConnected
     }
     val playerPanel: @Composable () -> Unit = {
         playing?.let {
@@ -213,7 +220,7 @@ private fun MusicScreens(
     val renameFolder = rememberFolderRenamer(names, library::renameFolder)
 
     // Without a song there is nothing to control, so the folders show instead.
-    val isDriving = playing != null && (openedDriving || isBluetoothOn && !leftDriving)
+    val isDriving = playing != null && (openedDriving || isConnected && !leftDriving)
 
     // Close settings and search when it opens. They can still be opened from its top bar afterwards,
     // so remember that this was done, also when the phone is rotated. Adding songs to a playlist is
