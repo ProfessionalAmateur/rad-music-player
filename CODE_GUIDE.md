@@ -46,6 +46,7 @@ Source files are in `app/src/main/java/com/radmusicplayer/`. A good reading orde
 | `PlayerViewModel.kt` | Passes requests such as "pause" to the service, and reports what is playing. |
 | `PlayerPanel.kt` | Draws the song name, seek bar and playback buttons. |
 | `DrivingScreen.kt` | Draws the large buttons shown while driving, and notices when Bluetooth is connected. |
+| `DrivingMode.kt` | Decides when the driving screen opens and closes by itself. |
 | `Theme.kt` | Sets the colors, with a few numbers that are easy to adjust. |
 | `MainActivity.kt` | Starts the app, asks for music access, and picks the screen. |
 

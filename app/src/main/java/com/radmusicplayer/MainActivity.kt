@@ -10,6 +10,7 @@ package com.radmusicplayer
 
 import android.Manifest
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -183,26 +184,16 @@ private fun MusicScreens(
         val shuffle = row.folder?.let { isShuffled(it, shuffles) } ?: false
         player.play(row.song, row.queue, row.folder, shuffle)
     }
-    // The driving screen shows while Bluetooth audio or Android Auto is connected. Going back leaves
-    // it until the next connection. The user can also open it at any time, by sliding left.
-    var openedDriving by rememberSaveable { mutableStateOf(false) }
-    var leftDriving by rememberSaveable { mutableStateOf(false) }
-    val isBluetoothOn = rememberBluetoothConnected(onDisconnected = {
-        openedDriving = false
-        leftDriving = false
-    })
+    // Bluetooth is looked up right away, so the main screen does not flash up first.
+    var driving by rememberSaveable(stateSaver = DrivingMode.Saver) {
+        val audio = context.getSystemService(AudioManager::class.java)
+        mutableStateOf(DrivingMode(bluetooth = audio.hasBluetoothOutput()))
+    }
+    WatchBluetooth { driving = driving.withBluetooth(it) }
     // Android Auto often plays through its own connection, so Bluetooth alone would miss it.
-    // Its start is always a new drive, even if headphones were connected before.
-    val isInCar = rememberCarConnected(onChanged = { isConnected ->
-        leftDriving = false
-        if (!isConnected) openedDriving = false
-    })
-    val isConnected = isBluetoothOn || isInCar
-    // It may have disconnected while the app was closed.
-    LaunchedEffect(Unit) { if (!isConnected) leftDriving = false }
+    WatchCar { driving = driving.withCar(it) }
     fun leaveDriving() {
-        openedDriving = false
-        leftDriving = isConnected
+        driving = driving.left()
     }
     val playerPanel: @Composable () -> Unit = {
         playing?.let {
@@ -220,7 +211,7 @@ private fun MusicScreens(
     val renameFolder = rememberFolderRenamer(names, library::renameFolder)
 
     // Without a song there is nothing to control, so the folders show instead.
-    val isDriving = playing != null && (openedDriving || isConnected && !leftDriving)
+    val isDriving = playing != null && driving.isShowing
 
     // Close settings and search when it opens. They can still be opened from its top bar afterwards,
     // so remember that this was done, also when the phone is rotated. Adding songs to a playlist is
@@ -275,7 +266,7 @@ private fun MusicScreens(
         DrivingPager(
             isDriving = isDriving,
             canSwipe = playing != null,
-            onSwiped = { toDriving -> if (toDriving) openedDriving = true else leaveDriving() },
+            onSwiped = { toDriving -> driving = if (toDriving) driving.opened() else driving.left() },
         ) { showDriving ->
             val song = playing
             if (showDriving) {

@@ -3,7 +3,7 @@ package com.radmusicplayer
 /*
  * The driving screen: the current song and a few very large buttons that are easy to hit without
  * looking for long. The phone's screen stays on while it is open.
- * It opens by itself while music goes to a Bluetooth device, and closes when that disconnects.
+ * DrivingMode.kt decides when it opens and closes by itself.
  */
 
 import android.media.AudioDeviceCallback
@@ -113,31 +113,26 @@ private const val SONG_HEIGHT = 1.6f
 private val ShadowOffset = 3.dp
 
 /**
- * Whether sound can go to a Bluetooth device right now. Changes by itself as devices come and go,
- * and needs no permission, because it asks about sound outputs instead of about Bluetooth.
- * [onDisconnected] runs when the last one goes, also while the app is in the background.
+ * Tells [onChange] whether sound can go to a Bluetooth device, at the start and whenever devices
+ * come and go, also while the app is in the background. Needs no permission, because it asks about
+ * sound outputs instead of about Bluetooth.
  */
 @Composable
-fun rememberBluetoothConnected(onDisconnected: () -> Unit): Boolean {
+fun WatchBluetooth(onChange: (isConnected: Boolean) -> Unit) {
     val context = LocalContext.current
-    val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
-    var isConnected by remember(audio) { mutableStateOf(audio.hasBluetoothOutput()) }
-    val disconnected by rememberUpdatedState(onDisconnected)
+    val changed by rememberUpdatedState(onChange)
     // Runs when this first appears, and "onDispose" tidies up when it goes away.
-    DisposableEffect(audio) {
-        fun update() {
-            val wasConnected = isConnected
-            isConnected = audio.hasBluetoothOutput()
-            if (wasConnected && !isConnected) disconnected()
-        }
+    DisposableEffect(context) {
+        val audio = context.getSystemService(AudioManager::class.java)
+        fun update() = changed(audio.hasBluetoothOutput())
         val listener = object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = update()
             override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = update()
         }
         audio.registerAudioDeviceCallback(listener, null)
+        update()
         onDispose { audio.unregisterAudioDeviceCallback(listener) }
     }
-    return isConnected
 }
 
 /**

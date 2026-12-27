@@ -42,6 +42,9 @@ import kotlinx.coroutines.withContext
 /** Stop trying after this many files in a row fail, in case none of them can be played. */
 private const val MAX_FAILURES = 5
 
+/** How often to save the position during a song. Pausing and changing songs save it exactly. */
+private const val SAVE_EVERY_MS = 15_000L
+
 // Media3 marks some features as "unstable", meaning their names may change in later versions.
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
@@ -284,7 +287,7 @@ class PlaybackService : MediaLibraryService() {
             if (!isPlaying) return
             timer = scope.launch {
                 while (true) {
-                    delay(5_000)
+                    delay(SAVE_EVERY_MS)
                     savePosition()
                 }
             }

@@ -26,8 +26,8 @@ android {
         applicationId = "com.radmusicplayer"
         minSdk = 34 // Android 14
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.7.1"
+        versionCode = 12
+        versionName = "0.7.2"
     }
 
     val ownKey = if (keyDetails.isEmpty) null else signingConfigs.create("own") {

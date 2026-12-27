@@ -11,6 +11,11 @@ class Release(val version: String, val changes: String)
 
 val changeLog = listOf(
     Release(
+        "0.7.2",
+        "The driving screen stays closed after you leave it. " +
+            "Settings opens fully on a phone without music.",
+    ),
+    Release(
         "0.7.1",
         "On the driving screen, the previous button restarts the song first. " +
             "The driving screen also opens for Android Auto.",

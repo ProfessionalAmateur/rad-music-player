@@ -160,6 +160,7 @@ make its source code available under the same license. There is no warranty.
 
 | Version | What changed |
 | --- | --- |
+| 0.7.2 | The driving screen stays closed after you leave it. Settings opens fully on a phone without music. |
 | 0.7.1 | On the driving screen, the previous button restarts the song first. The driving screen also opens for Android Auto. |
 | 0.7 | Added this change log. |
 | 0.6.2 | The previous button restarts the first song. A second back press closes the app. |

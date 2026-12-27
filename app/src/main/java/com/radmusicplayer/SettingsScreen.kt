@@ -88,72 +88,72 @@ fun SettingsScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            when {
-                allFolders == null -> LoadingScreen()
-                allFolders.isEmpty() -> MessageScreen(stringResource(R.string.no_audio_found))
-                else -> {
-                    val rows = remember(allFolders, expanded, closedRoots) {
-                        val openRoots = allFolders.map { it.path } - closedRoots.toSet()
-                        visibleRows(allFolders, expanded.toSet() + openRoots, includeSongs = false)
-                    }
-                    ScrollingList(listState) {
-                        item {
-                            SectionTitle(stringResource(R.string.skip_buttons))
-                            SkipSetting(
-                                stringResource(R.string.short_skip),
-                                skipTimes.short,
-                                SHORT_SKIP_CHOICES,
-                            ) { onSkipTimes(skipTimes.copy(short = it)) }
-                            SkipSetting(
-                                stringResource(R.string.long_skip),
-                                skipTimes.long,
-                                LONG_SKIP_CHOICES,
-                            ) { onSkipTimes(skipTimes.copy(long = it)) }
-                            AutoPlaySection(autoPlay, onAutoPlay)
-                            SectionTitle(stringResource(R.string.back_button))
-                            ChoiceRow(
-                                label = stringResource(R.string.back_closes_folders),
-                                isOn = backClosesFolders,
-                                onChange = onBackClosesFolders,
-                            ) { Switch(checked = backClosesFolders, onCheckedChange = null) }
-                        }
-                        item {
-                            SectionTitle(stringResource(R.string.music_folders))
-                            Text(
-                                stringResource(R.string.folder_help),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                            )
-                        }
-                        items(rows, key = ::rowKey) { row ->
-                            if (row !is TreeRow.Folder) return@items
-                            val path = row.node.path
-                            val inherited = isInsideSelected(path, selected)
-                            FolderRow(
-                                row = row,
-                                // The real name, because this is where real folders are picked.
-                                name = LocalResources.current.realFolderName(path),
-                                canExpand = row.node.folders.isNotEmpty(),
-                                onExpand = {
-                                    if (row.depth == 0) closedRoots = closedRoots.toggled(path)
-                                    else expanded = expanded.toggled(path)
-                                },
-                                trailing = {
-                                    FolderCheckbox(
-                                        isTicked = inherited || path in selected,
-                                        hasTickedInside = remember(row.node, selected) {
-                                            row.node.containsSelected(selected)
-                                        },
-                                        canChange = !inherited,
-                                        onToggle = { onToggle(path) },
-                                    )
-                                },
-                            )
-                            RowLine()
-                        }
-                        item { AboutRow(onClick = { showAbout = true }) }
+            val rows = remember(allFolders, expanded, closedRoots) {
+                val folders = allFolders.orEmpty()
+                val openRoots = folders.map { it.path } - closedRoots.toSet()
+                visibleRows(folders, expanded.toSet() + openRoots, includeSongs = false)
+            }
+            ScrollingList(listState) {
+                item {
+                    SectionTitle(stringResource(R.string.skip_buttons))
+                    SkipSetting(
+                        stringResource(R.string.short_skip),
+                        skipTimes.short,
+                        SHORT_SKIP_CHOICES,
+                    ) { onSkipTimes(skipTimes.copy(short = it)) }
+                    SkipSetting(
+                        stringResource(R.string.long_skip),
+                        skipTimes.long,
+                        LONG_SKIP_CHOICES,
+                    ) { onSkipTimes(skipTimes.copy(long = it)) }
+                    AutoPlaySection(autoPlay, onAutoPlay)
+                    SectionTitle(stringResource(R.string.back_button))
+                    ChoiceRow(
+                        label = stringResource(R.string.back_closes_folders),
+                        isOn = backClosesFolders,
+                        onChange = onBackClosesFolders,
+                    ) { Switch(checked = backClosesFolders, onCheckedChange = null) }
+                }
+                item {
+                    SectionTitle(stringResource(R.string.music_folders))
+                    // The other settings still work without music, so only this part changes.
+                    when {
+                        allFolders == null -> LoadingScreen()
+                        rows.isEmpty() -> MessageScreen(stringResource(R.string.no_audio_found))
+                        else -> Text(
+                            stringResource(R.string.folder_help),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
                     }
                 }
+                items(rows, key = ::rowKey) { row ->
+                    if (row !is TreeRow.Folder) return@items
+                    val path = row.node.path
+                    val inherited = isInsideSelected(path, selected)
+                    FolderRow(
+                        row = row,
+                        // The real name, because this is where real folders are picked.
+                        name = LocalResources.current.realFolderName(path),
+                        canExpand = row.node.folders.isNotEmpty(),
+                        onExpand = {
+                            if (row.depth == 0) closedRoots = closedRoots.toggled(path)
+                            else expanded = expanded.toggled(path)
+                        },
+                        trailing = {
+                            FolderCheckbox(
+                                isTicked = inherited || path in selected,
+                                hasTickedInside = remember(row.node, selected) {
+                                    row.node.containsSelected(selected)
+                                },
+                                canChange = !inherited,
+                                onToggle = { onToggle(path) },
+                            )
+                        },
+                    )
+                    RowLine()
+                }
+                item { AboutRow(onClick = { showAbout = true }) }
             }
         }
     }
