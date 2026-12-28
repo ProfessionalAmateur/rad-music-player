@@ -134,6 +134,13 @@ fun isInside(path: String, folder: String): Boolean = path.startsWith("$folder/"
 /** The same, but also true for the folder itself. */
 fun isAtOrInside(path: String, folder: String): Boolean = path == folder || isInside(path, folder)
 
+/**
+ * Where a folder really is on the phone. [volumes] gives the place of each storage volume by name.
+ * Null if its volume is missing, such as a removed SD card.
+ */
+fun storagePlace(folder: String, volumes: Map<String, String>): String? =
+    volumes[folder.substringBefore('/')]?.let { it + folder.removePrefix(folder.substringBefore('/')) }
+
 /** Finds a folder anywhere in these trees, or null if it is not there. */
 fun List<FolderNode>.findFolder(path: String): FolderNode? {
     for (node in this) {

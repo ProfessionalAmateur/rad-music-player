@@ -10,7 +10,7 @@ Source files are in `app/src/main/java/com/radmusicplayer/`. A good reading orde
 | File | Job |
 | --- | --- |
 | `MusicTree.kt` | Describes songs and folders, and arranges and sorts them. Start here: it is plain logic. |
-| `MusicLibrary.kt` | Asks Android which music files are on the phone, and notices changes. The screens and the car share it. |
+| `MusicLibrary.kt` | Asks Android which music files are on the phone, notices changes, and has it look for new files. The screens and the car share it. |
 | `LibrarySettings.kt` | Reads the saved folder choices, for both the phone and the car. |
 | `LibraryViewModel.kt` | Holds the data the screens show, and saves the user's choices. |
 | `LibraryScreens.kt` | Draws the main screen: the top bar, the tabs and the folder list. |

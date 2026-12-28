@@ -305,4 +305,15 @@ class MusicTreeTest {
         }
         assertEquals(listOf("p/Music/311/Blue", "p/Music/311", "p/Music", "p/Other"), closed)
     }
+
+    @Test
+    fun `finds where a folder is on the phone`() {
+        val volumes = mapOf("external_primary" to "/storage/emulated/0", "1a2b-3c4d" to "/storage/1A2B-3C4D")
+        assertEquals("/storage/emulated/0/Music/Rock", storagePlace("external_primary/Music/Rock", volumes))
+        assertEquals("/storage/1A2B-3C4D/Music", storagePlace("1a2b-3c4d/Music", volumes))
+        // The whole storage can be ticked too.
+        assertEquals("/storage/emulated/0", storagePlace("external_primary", volumes))
+        // An SD card that has been taken out.
+        assertEquals(null, storagePlace("9999-0000/Music", volumes))
+    }
 }

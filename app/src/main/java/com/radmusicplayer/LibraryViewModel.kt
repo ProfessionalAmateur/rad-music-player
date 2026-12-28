@@ -64,12 +64,13 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Follows changes to the music. Call when the app comes on screen, once access to music has
+     * Follows changes to the music, and looks for new files. Call when the app comes on screen, once access to music has
      * been allowed. Safe to call repeatedly.
      */
     fun startLoading() {
         if (loading != null) return
         loading = viewModelScope.launch {
+            launch { library.keepLookingForFiles { _choices.value.selected } }
             library.state.collect {
                 _allFolders.value = it.folders
                 if (it.failed) Toast.makeText(app, R.string.library_failed, Toast.LENGTH_LONG).show()
@@ -78,7 +79,7 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Stops following changes while the app is hidden. Otherwise the whole list would be read
+     * Stops doing that while the app is hidden. Otherwise the whole list would be read
      * again for every podcast another app downloads. The folders loaded so far are kept.
      */
     fun stopLoading() {

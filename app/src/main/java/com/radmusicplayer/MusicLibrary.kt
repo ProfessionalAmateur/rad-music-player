@@ -5,12 +5,17 @@ package com.radmusicplayer
  *
  * Android keeps its own index of media files, called MediaStore. Asking that index is much
  * faster than searching the storage ourselves, and it tells us when files change.
+ *
+ * Android does not always notice files that other apps save, such as podcast episodes. So we also
+ * ask it to check the chosen folders now and then. See keepLookingForFiles().
  */
 
 import android.content.ContentUris
 import android.content.Context
 import android.database.ContentObserver
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.storage.StorageManager
 import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -27,12 +32,16 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /** How long to wait before trying again after the index could not be read. */
 private const val RETRY_MS = 5_000L
 
 /** How long to stay ready after the last listener leaves, such as while the phone rotates. */
 private const val KEEP_READY_MS = 5_000L
+
+/** How often to ask Android to check the chosen folders for new files. */
+private const val LOOK_EVERY_MS = 2 * 60_000L
 
 /**
  * What is known about the music right now. [folders] is every folder that contains audio, or null
@@ -50,7 +59,8 @@ fun songAddress(id: Long): Uri = ContentUris.withAppendedId(audioUri, id)
 
 /** Reads Android's index of the audio files stored on the phone. */
 class MusicLibrary private constructor(context: Context) {
-    private val resolver = context.applicationContext.contentResolver
+    private val app = context.applicationContext
+    private val resolver = app.contentResolver
 
     private var latest = LibraryState()
 
@@ -106,6 +116,35 @@ class MusicLibrary private constructor(context: Context) {
         resolver.registerContentObserver(audioUri, true, observer)
         trySend(Unit)
         awaitClose { resolver.unregisterContentObserver(observer) }
+    }
+
+    /**
+     * Asks Android to check the chosen folders for new files now, and again every few minutes
+     * until cancelled. Anything it finds goes into its index, which [state] then notices.
+     *
+     * This costs little: Android only opens files that are new or changed. [chosen] is asked each
+     * time, so a folder ticked in the meantime is included.
+     */
+    suspend fun keepLookingForFiles(chosen: () -> Set<String>) {
+        while (true) {
+            withContext(Dispatchers.IO) { lookForFiles(chosen()) }
+            delay(LOOK_EVERY_MS)
+        }
+    }
+
+    private fun lookForFiles(chosen: Set<String>) {
+        // Where each storage volume is, such as "external_primary" at "/storage/emulated/0".
+        val volumes = app.getSystemService(StorageManager::class.java).storageVolumes
+            .mapNotNull { volume ->
+                val name = volume.mediaStoreVolumeName ?: return@mapNotNull null
+                volume.directory?.let { name to it.path }
+            }
+            .toMap()
+        val places = chosen.mapNotNull { storagePlace(it, volumes) }
+        // Returns right away. Android does the checking in its own process.
+        if (places.isNotEmpty()) {
+            MediaScannerConnection.scanFile(app, places.toTypedArray(), null, null)
+        }
     }
 
     /** Reads the index, or returns null if that fails. */

@@ -132,7 +132,7 @@ Set this up once, while parked. Menu names vary slightly between phones.
 | Problem | Fix |
 | --- | --- |
 | The app will not install | Check for Android 14 or newer, and allow your browser to install apps |
-| Music is missing | Tick its folder in **Settings**, then allow a moment for new files to appear |
+| Music is missing | Tick its folder in **Settings**, then wait a moment. The app looks for new files when it opens and every 2 minutes |
 | Music access is off | Tap **Open settings** > **Permissions** and allow **Music and audio** |
 | Bluetooth does not start music | In **Settings**, turn on Bluetooth under **Play automatically** and tick the device |
 | The app is not in Android Auto | Check that **Unknown sources** is still on |
@@ -160,6 +160,7 @@ make its source code available under the same license. There is no warranty.
 
 | Version | What changed |
 | --- | --- |
+| 0.7.4 | Finds new files from other apps, such as podcast episodes, when the app opens and every 2 minutes. |
 | 0.7.3 | The layout button shows the current layout: folders or one list. |
 | 0.7.2 | The driving screen stays closed after you leave it. Settings opens fully on a phone without music. |
 | 0.7.1 | On the driving screen, the previous button restarts the song first. The driving screen also opens for Android Auto. |

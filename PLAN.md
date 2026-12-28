@@ -7,8 +7,9 @@ A private, offline music player. Supports Android 14 and newer.
 ### Music library
 - Play music files stored on the phone. No streaming.
 - Settings: choose which folders to scan. A folder with only some folders inside it chosen shows a dim box with a down arrow.
-- Refresh automatically when Android detects new files in those folders. While the app is hidden
-  this waits until it is opened again, to save battery.
+- Refresh automatically when files are added or removed. Android misses some files that other apps
+  save, so ask it to check the chosen folders when the app opens and every 2 minutes after. While
+  the app is hidden this waits until it is opened again, to save battery.
 - Folder tree of music files, with the current song highlighted.
 - Show each chosen folder as a folder tree or as one straight list of all its songs.
 - Sort each straight list by folder, album, artist, title, or date added.

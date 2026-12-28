@@ -264,7 +264,9 @@ class MusicBrowser(
     private fun startLoading(session: MediaLibrarySession) {
         if (loading != null || !context.isAllowed(Manifest.permission.READ_MEDIA_AUDIO)) return
         loading = scope.launch {
-            MusicLibrary.get(context).state.collect {
+            val library = MusicLibrary.get(context)
+            launch { library.keepLookingForFiles { loadChoices().selected } }
+            library.state.collect {
                 // If reading failed and there is no list yet, use an empty one, so the car gets
                 // an answer instead of waiting. MusicLibrary keeps trying.
                 val folders = it.folders ?: if (it.failed) emptyList() else return@collect
