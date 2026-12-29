@@ -9,11 +9,8 @@ package com.radmusicplayer
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.util.Log
-import android.util.Size
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,23 +43,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -72,16 +62,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import java.io.IOException
 import kotlin.math.absoluteValue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.withContext
 
 // Nearly square corners, shared by the buttons and the cover art.
 private val DrivingCorner = 2.dp
-private val DrivingShape = RoundedCornerShape(DrivingCorner)
+val DrivingShape = RoundedCornerShape(DrivingCorner)
 private val CoverSize = 112.dp
 
 /** How much further in the song sits than the buttons. */
@@ -202,7 +189,7 @@ fun DrivingScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         // The cover gets the height that the text and playback bar leave over.
-                        Cover(state.songId, Modifier.padding(start = SongIndent).weight(1f).aspectRatio(1f))
+                        Cover(state.songId, CoverSize, Modifier.padding(start = SongIndent).weight(1f).aspectRatio(1f))
                         SongText(state, titleLines = 1, Modifier.padding(start = SongIndent))
                         Playback(state, player)
                     }
@@ -216,7 +203,7 @@ fun DrivingScreen(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Cover(state.songId, Modifier.size(CoverSize))
+                        Cover(state.songId, CoverSize, Modifier.size(CoverSize))
                         SongText(state, titleLines = 2, Modifier.weight(1f))
                     }
                     // Brings its own space above and below.
@@ -293,54 +280,6 @@ private fun Playback(state: PlayerState, player: PlayerViewModel) {
     }
 }
 
-/** A square with the song's cover art, or a music note if it has none. */
-@Composable
-private fun Cover(songId: Long, modifier: Modifier) {
-    val context = LocalContext.current
-    val pixels = with(LocalDensity.current) { CoverSize.roundToPx() * 3 / 2 }
-    var cover by remember(songId) { mutableStateOf<ImageBitmap?>(null) }
-    // Until we know, the square stays empty. Otherwise the note would flash before each cover.
-    var hasNone by remember(songId) { mutableStateOf(false) }
-    LaunchedEffect(songId) {
-        // Reading a file can be slow, so do it away from the thread that draws the screen.
-        cover = withContext(Dispatchers.IO) {
-            try {
-                // Android finds the picture inside the file, or beside it in the folder.
-                context.contentResolver
-                    .loadThumbnail(songAddress(songId), Size(pixels, pixels), null)
-                    .asImageBitmap()
-            } catch (_: IOException) {
-                null // No cover art.
-            } catch (problem: RuntimeException) {
-                // Another part of Android makes the picture. Its problems must not close this app.
-                Log.w("DrivingScreen", "Could not load the cover", problem)
-                null
-            }
-        }
-        hasNone = cover == null
-    }
-    Box(
-        modifier
-            .clip(DrivingShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(drivingBorder(), DrivingShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Both are only decoration, so screen readers can skip them.
-        cover?.let {
-            Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
-        if (hasNone) {
-            Icon(
-                painterResource(R.drawable.ic_music_note),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.playerArrows.copy(alpha = 0.6f),
-                modifier = Modifier.fillMaxSize(0.5f),
-            )
-        }
-    }
-}
-
 @Composable
 private fun DrivingButtons(
     state: PlayerState,
@@ -369,7 +308,7 @@ private fun DrivingButtons(
                 DrivingButton(
                     icon = R.drawable.ic_previous,
                     name = stringResource(R.string.previous_song),
-                    onClick = { player.previous(restartFirst = true) },
+                    onClick = { player.previous() },
                 )
                 DrivingButton(
                     icon = R.drawable.ic_next,
@@ -419,7 +358,7 @@ private fun RowScope.DrivingSkip(seconds: Int, isLong: Boolean, player: PlayerVi
 
 /** The thin line around each button and the cover. */
 @Composable
-private fun drivingBorder() = BorderStroke(BorderWidth, MaterialTheme.colorScheme.outlineVariant)
+fun drivingBorder() = BorderStroke(BorderWidth, MaterialTheme.colorScheme.outlineVariant)
 
 /**
  * Fills its share of the row, so the whole area can be pressed. It turns blue while pressed.

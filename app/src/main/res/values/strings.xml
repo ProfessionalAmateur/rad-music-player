@@ -138,7 +138,6 @@
     <string name="song_options">Song options</string>
     <string name="delete_from_phone">Delete from phone…</string>
     <string name="delete_question">Delete this song permanently?</string>
-    <string name="delete_warning">“%1$s” (%2$s) will be deleted from your phone. This cannot be undone.</string>
     <string name="delete_permanently">Delete permanently</string>
     <string name="cancel">Cancel</string>
     <string name="current_song_folder">Current song\'s folder</string>

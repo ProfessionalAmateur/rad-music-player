@@ -15,7 +15,8 @@ A private, offline music player. Supports Android 14 and newer.
 - Sort each straight list by folder, album, artist, title, or date added.
 - Draggable scroll bar when a list does not fit on screen. It starts below the pinned folder and
   fades away when not in use.
-- Long press a song to delete it permanently from the phone, after confirming.
+- Long press a song to delete it permanently from the phone, after confirming. The app shows the cover
+  art (or a music note) and title first, then Android asks too.
 - Long press a folder to give it a display name, used in the app and in Android Auto. The real
   folder is not renamed.
 - Long press a main folder and drag it to change the order, which Android Auto uses too. Subfolders
@@ -29,7 +30,8 @@ A private, offline music player. Supports Android 14 and newer.
 - Search the chosen folders by title, artist, album or folder, with matching titles first.
 
 ### Playback
-- Play, pause, next song, previous song. On the first song, previous starts it from the beginning.
+- Play, pause, next song, previous song. Previous restarts a song that is more
+  than 3 seconds in, or the first song. Pressed again, it goes to the song before.
 - Skip forward and back by a long and a short amount (default 1 minute and 10 seconds). Amounts are set in Settings.
   One button each way: one tap for the short skip, two quick taps for the long one.
 - Seek bar.
