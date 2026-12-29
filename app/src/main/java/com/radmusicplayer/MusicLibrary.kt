@@ -27,12 +27,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 /** How long to wait before trying again after the index could not be read. */
 private const val RETRY_MS = 5_000L
@@ -91,15 +91,19 @@ class MusicLibrary private constructor(context: Context) {
      * arrives, which is how new files appear without a refresh button.
      *
      * Emits null if the index could not be read, then keeps trying until it can.
+     *
+     * Also looks for new files in the meantime. Because the result is shared, that happens once
+     * for the screens and the car together, and stops when neither is listening.
      */
-    private fun songs(): Flow<List<Song>?> = flow {
+    private fun songs(): Flow<List<Song>?> = channelFlow {
+        launch { keepLookingForFiles() }
         changes().conflate().collect {
             var songs = loadSongs()
-            emit(songs)
+            send(songs)
             while (songs == null) {
                 delay(RETRY_MS)
                 songs = loadSongs()
-                if (songs != null) emit(songs)
+                if (songs != null) send(songs)
             }
             // Copying an album triggers many changes at once; reload at most once a second.
             delay(1_000)
@@ -122,12 +126,12 @@ class MusicLibrary private constructor(context: Context) {
      * Asks Android to check the chosen folders for new files now, and again every few minutes
      * until cancelled. Anything it finds goes into its index, which [state] then notices.
      *
-     * This costs little: Android only opens files that are new or changed. [chosen] is asked each
+     * This costs little: Android only opens files that are new or changed. The choice is read each
      * time, so a folder ticked in the meantime is included.
      */
-    suspend fun keepLookingForFiles(chosen: () -> Set<String>) {
+    private suspend fun keepLookingForFiles() {
         while (true) {
-            withContext(Dispatchers.IO) { lookForFiles(chosen()) }
+            lookForFiles(app.settingsFile().loadSelected())
             delay(LOOK_EVERY_MS)
         }
     }

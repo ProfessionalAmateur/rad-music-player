@@ -180,7 +180,7 @@ private fun SleepTimerDialog(goal: SleepGoal?, onClose: () -> Unit) {
                     },
                 ) { Text(stringResource(R.string.turn_off)) }
             } else {
-                TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) }
+                CancelButton(onClose)
             }
         },
     )

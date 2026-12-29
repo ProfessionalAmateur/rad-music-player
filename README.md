@@ -162,6 +162,7 @@ make its source code available under the same license. There is no warranty.
 
 | Version | What changed |
 | --- | --- |
+| 0.7.6 | The previous button restarts the song first on the lock screen, headphones and in the car too. Fixes for resuming in the car, play next and rotating the phone. |
 | 0.7.5 | The previous button restarts the song first on the main player too. The delete box is smaller and shows the cover art. |
 | 0.7.4 | Finds new files from other apps, such as podcast episodes, when the app opens and every 2 minutes. |
 | 0.7.3 | The layout button shows the current layout: folders or one list. |

@@ -349,7 +349,7 @@ private fun CloseAppDialog(isMusicPlaying: Boolean, onCancel: () -> Unit, onClos
         confirmButton = {
             TextButton(onClick = onClose) { Text(stringResource(R.string.close_app)) }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { CancelButton(onCancel) },
     )
 }
 

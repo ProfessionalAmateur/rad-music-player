@@ -37,6 +37,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -53,6 +54,9 @@ val PLAY_NEXT = SessionCommand("com.radmusicplayer.PLAY_NEXT", Bundle.EMPTY)
 
 /** Sent by our own screens when the user closes the app. */
 val CLOSE = SessionCommand("com.radmusicplayer.CLOSE", Bundle.EMPTY)
+
+/** How often to check that a car is still connected. */
+private const val CHECK_CAR_MS = 60_000L
 
 /** Tiles for playlists, in a different order so they do not look like the folders. */
 private val PLAYLIST_TILES = listOf(
@@ -138,21 +142,15 @@ class MusicBrowser(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
-        if (customCommand.customAction == PLAY_NEXT.customAction) {
-            playNext(MediaItem.fromBundle(args, MediaLibraryInfo.INTERFACE_VERSION))
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-        }
-        if (customCommand.customAction == CLOSE.customAction) {
-            close()
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-        }
-        val seconds = settings.loadSkipTimes().long
-        val changeMs = when (customCommand.customAction) {
-            LONG_SKIP_BACK.customAction -> -seconds * 1_000L
-            LONG_SKIP_FORWARD.customAction -> seconds * 1_000L
+        val longSkipMs = settings.loadSkipTimes().long * 1_000L
+        when (customCommand.customAction) {
+            PLAY_NEXT.customAction ->
+                playNext(MediaItem.fromBundle(args, MediaLibraryInfo.INTERFACE_VERSION))
+            CLOSE.customAction -> close()
+            LONG_SKIP_BACK.customAction -> player.skipBy(-longSkipMs)
+            LONG_SKIP_FORWARD.customAction -> player.skipBy(longSkipMs)
             else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
         }
-        player.skipBy(changeMs)
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
 
@@ -261,19 +259,25 @@ class MusicBrowser(
         }
     }
 
+    /**
+     * Follows changes to the music. Stops when no car is connected, to save battery. The next
+     * request starts it again, and until then the last list is kept.
+     */
     private fun startLoading(session: MediaLibrarySession) {
-        if (loading != null || !context.isAllowed(Manifest.permission.READ_MEDIA_AUDIO)) return
+        if (loading?.isActive == true || !context.isAllowed(Manifest.permission.READ_MEDIA_AUDIO)) return
         loading = scope.launch {
-            val library = MusicLibrary.get(context)
-            launch { library.keepLookingForFiles { loadChoices().selected } }
-            library.state.collect {
-                // If reading failed and there is no list yet, use an empty one, so the car gets
-                // an answer instead of waiting. MusicLibrary keeps trying.
-                val folders = it.folders ?: if (it.failed) emptyList() else return@collect
-                if (folders == tree.value) return@collect
-                tree.value = folders
-                refresh(session)
+            val following = launch {
+                MusicLibrary.get(context).state.collect {
+                    // If reading failed and there is no list yet, use an empty one, so the car
+                    // gets an answer instead of waiting. MusicLibrary keeps trying.
+                    val folders = it.folders ?: if (it.failed) emptyList() else return@collect
+                    if (folders == tree.value) return@collect
+                    tree.value = folders
+                    refresh(session)
+                }
             }
+            do delay(CHECK_CAR_MS) while (context.isCarConnected() != false)
+            following.cancel()
         }
     }
 

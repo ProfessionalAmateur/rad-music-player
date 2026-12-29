@@ -9,7 +9,7 @@ A private, offline music player. Supports Android 14 and newer.
 - Settings: choose which folders to scan. A folder with only some folders inside it chosen shows a dim box with a down arrow.
 - Refresh automatically when files are added or removed. Android misses some files that other apps
   save, so ask it to check the chosen folders when the app opens and every 2 minutes after. While
-  the app is hidden this waits until it is opened again, to save battery.
+  the app is hidden this waits until it is opened again, to save battery, unless a car is connected.
 - Folder tree of music files, with the current song highlighted.
 - Show each chosen folder as a folder tree or as one straight list of all its songs.
 - Sort each straight list by folder, album, artist, title, or date added.
@@ -66,6 +66,7 @@ A private, offline music player. Supports Android 14 and newer.
 - Keeps the phone's screen on.
 - Three rows of large buttons: play/pause; previous and next song; long and short skips each way.
 - Previous restarts a song that is more than 3 seconds in. Pressed again, it goes to the song before.
+  The lock screen, headphones and the car follow the same rule.
 - Slide left on the main screen to open it at any time, and right to go back.
   Both screens follow the finger.
 - The back button or sliding right leaves it until the next connection.

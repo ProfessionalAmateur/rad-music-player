@@ -105,11 +105,12 @@ class CarConnection(
     private fun noteWhileInCar() {
         noting?.cancel()
         noting = scope.launch {
-            while (true) {
+            do {
                 notes.edit { putLong(KEY_LAST_IN_CAR, System.currentTimeMillis()) }
                 delay(60_000)
-                if (context.isCarConnected() == false) driveEnded()
-            }
+            } while (context.isCarConnected() != false)
+            // Must be last, or the note it removes would be written once more.
+            driveEnded()
         }
     }
 
@@ -127,7 +128,7 @@ private fun Context.listenForCar(receiver: BroadcastReceiver) {
 }
 
 /** Whether a car is connected, or null if Android Auto could not tell us. */
-private suspend fun Context.isCarConnected(): Boolean? = withContext(Dispatchers.IO) {
+suspend fun Context.isCarConnected(): Boolean? = withContext(Dispatchers.IO) {
     try {
         val address = CONNECTION_ADDRESS.toUri()
         contentResolver.query(address, arrayOf(CONNECTION_STATE), null, null, null)

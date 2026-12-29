@@ -83,6 +83,6 @@ fun NameDialog(
                 Text(stringResource(R.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { CancelButton(onCancel) },
     )
 }

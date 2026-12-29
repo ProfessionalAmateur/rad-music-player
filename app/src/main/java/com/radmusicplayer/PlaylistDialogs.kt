@@ -12,14 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,22 +32,17 @@ fun DeletePlaylistDialog(name: String, onCancel: () -> Unit, onDelete: () -> Uni
         title = { Text(stringResource(R.string.delete_playlist_question)) },
         text = { Text(stringResource(R.string.delete_playlist_warning, name)) },
         confirmButton = {
-            TextButton(
-                onClick = onDelete,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-            ) { Text(stringResource(R.string.delete)) }
+            DeleteButton(R.string.delete, onDelete)
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { CancelButton(onCancel) },
     )
 }
 
 /** Returns a function that asks which playlist to add a song to, and then adds it. */
 @Composable
 fun rememberPlaylistAdder(model: PlaylistViewModel, playlists: List<Playlist>): (Song) -> Unit {
-    var adding by remember { mutableStateOf<Song?>(null) }
-    var isNaming by remember { mutableStateOf(false) }
+    var adding by rememberSaveable(stateSaver = SongSaver) { mutableStateOf(null) }
+    var isNaming by rememberSaveable { mutableStateOf(false) }
     adding?.let { song ->
         // With no playlists yet, go straight to making one.
         if (isNaming || playlists.isEmpty()) {
@@ -80,9 +74,7 @@ fun rememberPlaylistAdder(model: PlaylistViewModel, playlists: List<Playlist>): 
                         Text(stringResource(R.string.new_playlist_menu))
                     }
                 },
-                dismissButton = {
-                    TextButton(onClick = { adding = null }) { Text(stringResource(R.string.cancel)) }
-                },
+                dismissButton = { CancelButton { adding = null } },
             )
         }
     }

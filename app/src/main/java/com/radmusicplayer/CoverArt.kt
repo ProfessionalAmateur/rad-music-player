@@ -9,6 +9,8 @@ package com.radmusicplayer
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.CancellationSignal
+import android.os.OperationCanceledException
 import android.util.Log
 import android.util.Size
 import androidx.compose.foundation.Image
@@ -36,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,11 +49,14 @@ private const val NOTE_AFTER_MS = 300L
 /**
  * Loads the cover art to fit a square of [pixels], or returns null if the song has none.
  * Reading a file can be slow, so call this away from the thread that draws the screen.
+ * [stop] tells Android to give up.
  */
-fun Context.loadCover(songId: Long, pixels: Int): Bitmap? = try {
-    contentResolver.loadThumbnail(songAddress(songId), Size(pixels, pixels), null)
+fun Context.loadCover(songId: Long, pixels: Int, stop: CancellationSignal): Bitmap? = try {
+    contentResolver.loadThumbnail(songAddress(songId), Size(pixels, pixels), stop)
 } catch (_: IOException) {
     null // No cover art.
+} catch (_: OperationCanceledException) {
+    null // No longer needed.
 } catch (problem: RuntimeException) {
     // Another part of Android makes the picture. Its problems must not close this app.
     Log.w("CoverArt", "Could not load the cover", problem)
@@ -60,9 +66,12 @@ fun Context.loadCover(songId: Long, pixels: Int): Bitmap? = try {
 /**
  * A square with the song's cover art, or a music note if it has none. [size] is roughly how large
  * it will be, so the picture is loaded large enough.
+ *
+ * Going to another song stops the search for the last one. With [finishSearch] it carries on, for
+ * when Android is about to need the same picture.
  */
 @Composable
-fun Cover(songId: Long, size: Dp, modifier: Modifier) {
+fun Cover(songId: Long, size: Dp, modifier: Modifier, finishSearch: Boolean = false) {
     val context = LocalContext.current
     val pixels = with(LocalDensity.current) { size.roundToPx() * 3 / 2 }
     var cover by remember(songId) { mutableStateOf<ImageBitmap?>(null) }
@@ -74,16 +83,28 @@ fun Cover(songId: Long, size: Dp, modifier: Modifier) {
             delay(NOTE_AFTER_MS)
             showNote = true
         }
+        val stop = CancellationSignal()
+        // Does nothing but wait, until this is no longer needed or the search is done.
+        val watching = launch {
+            try {
+                awaitCancellation()
+            } finally {
+                if (!finishSearch) stop.cancel()
+            }
+        }
         // Reading a file can be slow, so do it away from the thread that draws the screen.
-        cover = withContext(Dispatchers.IO) { context.loadCover(songId, pixels)?.asImageBitmap() }
+        cover = withContext(Dispatchers.IO) {
+            context.loadCover(songId, pixels, stop)?.asImageBitmap()
+        }
+        watching.cancel()
         waiting.cancel()
         showNote = cover == null
     }
     Box(
         modifier
-            .clip(DrivingShape)
+            .clip(SquareShape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(drivingBorder(), DrivingShape),
+            .border(thinBorder(), SquareShape),
         contentAlignment = Alignment.Center,
     ) {
         // Both are only decoration, so screen readers can skip them.

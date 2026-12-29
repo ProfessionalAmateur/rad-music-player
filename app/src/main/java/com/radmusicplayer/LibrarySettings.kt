@@ -46,10 +46,14 @@ data class LibraryChoices(
     val playlists: List<Playlist> = emptyList(),
 )
 
+/** Only the ticked folders, for when the rest is not needed. */
+fun SharedPreferences.loadSelected(): Set<String> =
+    getStringSet(KEY_FOLDERS, null).orEmpty().toSet()
+
 fun SharedPreferences.loadLibraryChoices(): LibraryChoices {
     fun texts(key: String) = getStringSet(key, null).orEmpty().toSet()
     return LibraryChoices(
-        selected = texts(KEY_FOLDERS),
+        selected = loadSelected(),
         // Text sets have no order, so this is one text with a folder on each line.
         order = getString(KEY_ORDER, null)?.lines().orEmpty(),
         flattened = texts(KEY_FLATTENED),

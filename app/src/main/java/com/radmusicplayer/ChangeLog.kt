@@ -11,6 +11,11 @@ class Release(val version: String, val changes: String)
 
 val changeLog = listOf(
     Release(
+        "0.7.6",
+        "The previous button restarts the song first on the lock screen, headphones and in the car too. " +
+            "Fixes for resuming in the car, play next and rotating the phone.",
+    ),
+    Release(
         "0.7.5",
         "The previous button restarts the song first on the main player too. " +
             "The delete box is smaller and shows the cover art.",

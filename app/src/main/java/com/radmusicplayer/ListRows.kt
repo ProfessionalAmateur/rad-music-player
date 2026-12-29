@@ -52,6 +52,9 @@ import androidx.compose.ui.unit.dp
 val FolderRowHeight = 44.dp
 val SongRowHeight = 48.dp
 
+/** Lines start further to the right for each folder they are inside. */
+fun rowIndent(depth: Int): Dp = (16 + depth * 16).dp
+
 /**
  * One folder line. [trailing] is whatever goes at the right, such as buttons or a checkbox.
  * With [onRename], a long press opens a menu for changing the name shown.
@@ -93,7 +96,7 @@ fun FolderRow(
                 },
             )
             .heightIn(min = FolderRowHeight)
-            .padding(start = (16 + row.depth * 16).dp, end = 24.dp),
+            .padding(start = rowIndent(row.depth), end = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -202,7 +205,7 @@ fun SongRow(
             )
             .semantics { selected = isPlaying }
             .heightIn(min = SongRowHeight)
-            .padding(start = (16 + row.depth * 16).dp, end = 24.dp),
+            .padding(start = rowIndent(row.depth), end = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

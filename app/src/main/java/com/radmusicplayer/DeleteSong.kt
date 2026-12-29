@@ -23,17 +23,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +54,7 @@ private val CoverSize = 64.dp
 @Composable
 fun rememberSongDeleter(onDeleted: (Long) -> Unit): (Song) -> Unit {
     val context = LocalContext.current
-    var asking by remember { mutableStateOf<Song?>(null) }
+    var asking by rememberSaveable(stateSaver = SongSaver) { mutableStateOf(null) }
     // Saved so we still know which song it was if the phone rotates during Android's prompt.
     var deletingId by rememberSaveable { mutableLongStateOf(NO_SONG) }
 
@@ -111,7 +108,7 @@ private fun DeleteQuestion(song: Song, onCancel: () -> Unit, onDelete: () -> Uni
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // Looking for the cover here also gives Android a head start for its prompt.
-                    Cover(song.id, CoverSize, Modifier.size(CoverSize))
+                    Cover(song.id, CoverSize, Modifier.size(CoverSize), finishSearch = true)
                     Text(
                         song.title,
                         style = MaterialTheme.typography.bodyLarge,
@@ -124,13 +121,8 @@ private fun DeleteQuestion(song: Song, onCancel: () -> Unit, onDelete: () -> Uni
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.End),
                 ) {
-                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                    TextButton(
-                        onClick = onDelete,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                    ) { Text(stringResource(R.string.delete_permanently)) }
+                    CancelButton(onCancel)
+                    DeleteButton(R.string.delete_permanently, onDelete)
                 }
             }
         }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,10 +89,11 @@ private fun AllPlaylists(
     shuffles: Map<String, Boolean>,
     onToggleShuffle: (String) -> Unit,
 ) {
-    // null: not asking. The dialogs are shown at the end of this function.
-    var isNaming by remember { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf<Playlist?>(null) }
-    var deleting by remember { mutableStateOf<Playlist?>(null) }
+    // The IDs of the playlists being asked about, or null: not asking. "Saveable" keeps the
+    // dialogs, shown at the end of this function, open when the phone is rotated.
+    var isNaming by rememberSaveable { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column {
         Row(
@@ -119,8 +121,8 @@ private fun AllPlaylists(
                         isShuffled = isShuffled(playlist.key, shuffles),
                         onToggleShuffle = { onToggleShuffle(playlist.key) },
                         onClick = { onOpen(playlist.id) },
-                        onRename = { renaming = playlist },
-                        onDelete = { deleting = playlist },
+                        onRename = { renaming = playlist.id },
+                        onDelete = { deleting = playlist.id },
                     )
                     RowLine()
                 }
@@ -139,7 +141,7 @@ private fun AllPlaylists(
             },
         )
     }
-    renaming?.let { playlist ->
+    playlists.find { it.id == renaming }?.let { playlist ->
         NameDialog(
             title = stringResource(R.string.rename_playlist),
             label = stringResource(R.string.playlist_name),
@@ -151,7 +153,7 @@ private fun AllPlaylists(
             },
         )
     }
-    deleting?.let { playlist ->
+    playlists.find { it.id == deleting }?.let { playlist ->
         DeletePlaylistDialog(
             name = playlist.name,
             onCancel = { deleting = null },

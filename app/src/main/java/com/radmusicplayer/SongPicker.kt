@@ -138,7 +138,7 @@ private fun PickRow(
                 onValueChange = { onToggle() },
             )
             .heightIn(min = SongRowHeight)
-            .padding(start = (16 + row.depth * 16).dp, end = 36.dp),
+            .padding(start = rowIndent(row.depth), end = 36.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

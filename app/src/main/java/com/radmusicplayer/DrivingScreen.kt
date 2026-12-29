@@ -10,7 +10,6 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -66,9 +64,6 @@ import kotlin.math.absoluteValue
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 
-// Nearly square corners, shared by the buttons and the cover art.
-private val DrivingCorner = 2.dp
-val DrivingShape = RoundedCornerShape(DrivingCorner)
 private val CoverSize = 112.dp
 
 /** How much further in the song sits than the buttons. */
@@ -80,9 +75,6 @@ private val Gap = 9.45.dp
 /** Above and below the playback bar. */
 private val BarGap = 13.65.dp
 private val BarThickness = 21.dp
-
-/** How thick the line around the buttons and the cover is. */
-private val BorderWidth = 1.dp
 
 /** How much of the screen a slow swipe must cover to switch. A quick flick needs less. */
 private const val SWIPE_SHARE = 0.25f
@@ -257,7 +249,7 @@ private fun Playback(state: PlayerState, player: PlayerViewModel) {
     // "tnum" makes all digits equally wide, so the time does not wobble as it counts up.
     val style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
     // As far in as the play button's border, so the bar's ends meet the inside of that border.
-    Box(Modifier.padding(horizontal = BorderWidth), contentAlignment = Alignment.Center) {
+    Box(Modifier.padding(horizontal = ThinBorderWidth), contentAlignment = Alignment.Center) {
         SeekBar(
             state,
             player,
@@ -356,10 +348,6 @@ private fun RowScope.DrivingSkip(seconds: Int, isLong: Boolean, player: PlayerVi
     )
 }
 
-/** The thin line around each button and the cover. */
-@Composable
-fun drivingBorder() = BorderStroke(BorderWidth, MaterialTheme.colorScheme.outlineVariant)
-
 /**
  * Fills its share of the row, so the whole area can be pressed. It turns blue while pressed.
  * [name] is for screen readers.
@@ -380,13 +368,13 @@ private fun RowScope.DrivingButton(
     FilledTonalButton(
         onClick = onClick,
         enabled = isEnabled,
-        shape = DrivingShape,
+        shape = SquareShape,
         colors = ButtonDefaults.filledTonalButtonColors(
             // "lerp" mixes two colors: 0 is the first one and 1 the second.
             containerColor = lerp(colors.surfaceContainer, colors.playerBlue, pressed),
             contentColor = colors.drivingIcons,
         ),
-        border = drivingBorder(),
+        border = thinBorder(),
         contentPadding = PaddingValues(4.dp),
         interactionSource = touches,
         modifier = Modifier.weight(1f).fillMaxHeight(),

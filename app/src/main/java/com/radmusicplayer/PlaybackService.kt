@@ -85,8 +85,9 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             // Stops the phone from sleeping in the middle of a song.
             .setWakeMode(C.WAKE_MODE_LOCAL)
-            // "Previous" always means the previous song, never "restart this one".
-            .setMaxSeekToPreviousPositionMs(Long.MAX_VALUE)
+            // "Previous" on the lock screen, headphones and in the car restarts a song that is
+            // further along than this, the same as the app's own buttons.
+            .setMaxSeekToPreviousPositionMs(RESTART_AFTER_MS)
             .build()
         player.repeatMode = memory.repeatMode
         player.shuffleModeEnabled = memory.shuffle
@@ -193,7 +194,7 @@ class PlaybackService : MediaLibraryService() {
         player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
     }
 
-    /** Puts a song right after the current one. If nothing is loaded, plays it now. */
+    /** Puts a song right after the current one. If nothing is loaded or the list is over, plays it now. */
     private fun playNext(item: MediaItem) {
         val song = withFile(item) ?: return
         if (player.mediaItemCount == 0) {
@@ -202,11 +203,16 @@ class PlaybackService : MediaLibraryService() {
             player.play()
             return
         }
+        val isOver = player.playbackState == Player.STATE_ENDED
         val current = player.currentMediaItemIndex
         val order = shuffledOrder()
         player.addMediaItem(current + 1, song)
         val newOrder = orderAfterInsert(order, current).toIntArray()
         player.setShuffleOrder(DefaultShuffleOrder(newOrder, Random.nextLong()))
+        if (isOver) {
+            player.seekTo(current + 1, 0)
+            player.play()
+        }
     }
 
     /** The order songs play in while shuffle is on, as positions in the list. */

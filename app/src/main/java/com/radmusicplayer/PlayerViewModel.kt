@@ -50,7 +50,7 @@ private const val UNDO_SECONDS = 10
 private const val MIN_UNDO_RESTART_MS = 1_000
 
 /** "Previous" restarts a song that is further along than this. */
-private const val RESTART_AFTER_MS = 3_000
+const val RESTART_AFTER_MS = 3_000L
 
 /** Whether "previous" starts the current song over, instead of going to the one before it. */
 fun previousRestarts(positionMs: Long, hasPrevious: Boolean): Boolean =
@@ -112,6 +112,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     /** A song tapped before the player was ready. It starts as soon as it can. */
     private var playWhenConnected: (() -> Unit)? = null
 
+    /** Songs for "play next" that were picked before the player was ready. */
+    private val playNextWhenConnected = mutableListOf<Song>()
+
     // Connecting takes a moment, so we get a "future": a promise of a controller to come.
     private val connecting = MediaController.Builder(
         app,
@@ -135,10 +138,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             updateState()
             val tapped = playWhenConnected
             playWhenConnected = null
-            if (tapped != null) {
-                if (player != null) tapped()
-                return@addListener
+            if (player != null) {
+                tapped?.invoke()
+                playNextWhenConnected.forEach(::playNext)
             }
+            playNextWhenConnected.clear()
+            if (tapped != null) return@addListener
             // This runs once each time the app is opened, not when the phone is rotated.
             if (app.settingsFile().loadAutoPlay().onOpen &&
                 app.isAllowed(Manifest.permission.READ_MEDIA_AUDIO)
@@ -201,12 +206,19 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Plays [song] when the current one ends, then carries on with the list. The service does the
      * work, because only it can place the song correctly while shuffle is on.
+     *
+     * Returns false if the player cannot be reached.
      */
-    fun playNext(song: Song) {
-        val player = player ?: return
+    fun playNext(song: Song): Boolean {
+        val player = player
+        if (player == null) {
+            // Still connecting, so keep it for in a moment.
+            return !connecting.isDone && playNextWhenConnected.add(song)
+        }
         // Counts as part of the current list, so that list keeps its shuffle setting.
         val item = song.toMediaItem(player.currentMediaItem?.folder)
         player.sendCustomCommand(PLAY_NEXT, item.toBundle(MediaLibraryInfo.INTERFACE_VERSION))
+        return true
     }
 
     /** Takes a deleted song out of the current list. If it was playing, the next one starts. */

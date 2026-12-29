@@ -127,6 +127,10 @@ private fun MusicScreens(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     // Whether settings should open at the music folders, further down the list.
     var startAtFolders by rememberSaveable { mutableStateOf(false) }
+    fun openSettings(atFolders: Boolean = false) {
+        startAtFolders = atFolders
+        showSettings = true
+    }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var isOnPlaylists by rememberSaveable { mutableStateOf(false) }
     var openPlaylist by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -161,9 +165,10 @@ private fun MusicScreens(
     // The long press menu that songs have everywhere. Screens may add more to it.
     fun commonActions(song: Song) = listOf(
         SongAction(R.string.play_next) {
-            player.playNext(song)
-            val message = resources.getString(R.string.plays_next, song.title)
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            if (player.playNext(song)) {
+                val message = resources.getString(R.string.plays_next, song.title)
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
         },
         SongAction(R.string.add_to_playlist) { addToPlaylist(song) },
     )
@@ -282,10 +287,7 @@ private fun MusicScreens(
                         selected = choices.selected,
                         names = choices.names,
                         onSearch = { showSearch = true },
-                        onOpenSettings = {
-                            startAtFolders = false
-                            showSettings = true
-                        },
+                        onOpenSettings = { openSettings() },
                     )
                 })
                 return@DrivingPager
@@ -296,14 +298,8 @@ private fun MusicScreens(
                     allFolders = allFolders,
                     choices = choices,
                     folderActions = folderActions,
-                    onOpenSettings = {
-                        startAtFolders = false
-                        showSettings = true
-                    },
-                    onChooseFolders = {
-                        startAtFolders = true
-                        showSettings = true
-                    },
+                    onOpenSettings = { openSettings() },
+                    onChooseFolders = { openSettings(atFolders = true) },
                     playing = playing,
                     playingFolder = playingFolder,
                     onPlay = ::play,

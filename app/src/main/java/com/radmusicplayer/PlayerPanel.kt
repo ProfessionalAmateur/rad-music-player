@@ -346,7 +346,7 @@ fun SeekBar(
 private val ButtonHeight = 64.dp
 private val ButtonShape = RoundedCornerShape(8.dp)
 
-/** Previous and next match the skip buttons, and fade when there is no song to go to. */
+/** Previous and next match the skip buttons. Next fades when there is no song to go to. */
 @Composable
 private fun arrowColors() = IconButtonDefaults.iconButtonColors(
     contentColor = MaterialTheme.colorScheme.playerArrows,
